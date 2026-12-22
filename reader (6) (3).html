@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161514">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Читалка">
+<title>Читалка английских книг</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c1e23'/%3E%3Cpath d='M10 16c9-3 17-2 22 3 5-5 13-6 22-3v32c-9-3-17-2-22 3-5-5-13-6-22-3z' fill='none' stroke='%23e3a857' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 19v32' stroke='%23e3a857' stroke-width='4'/%3E%3C/svg%3E">
+<script>
+try{const t=JSON.parse(localStorage.getItem('reader.settings')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch{}
+</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#161514; --surface:#201e1c; --surface2:#2c2926; --line:#38342f;
+  --text:#ece7df; --muted:#a39c92; --accent:#dfa762; --accent-ink:#1d1409;
+  --danger:#ee8078; --learn:rgba(236,194,74,.22); --learn-line:#d5ac42; --learn-ink:#f1d27c;
+  --done:rgba(98,190,132,.2); --done-line:#55ae7b; --done-ink:#8fd6ab;
+  --glass:rgba(27,25,23,.72); --shimmer:#423e39; --shadow:0 1px 2px rgba(0,0,0,.24),0 6px 18px -10px rgba(0,0,0,.5);
+  --reading-size:19px; --tabs-h:64px;
+  --serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* cursive в конце: на Android и Linux берётся системный рукописный шрифт */
+  --script:"Snell Roundhand","Apple Chancery","Segoe Script","Bradley Hand","Dancing Script","Brush Script MT",cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.active{display:flex;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.topbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px}
+.topbar h1{flex:1;font-size:28px;letter-spacing:-.4px}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pad{padding:4px 16px 24px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:14px;background:var(--surface2);font-weight:600;font-size:15px;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.icon-btn{min-width:42px;height:42px;border-radius:12px;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none;transition:transform .12s}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.ghost{background:transparent;color:var(--muted)}
+
+/* Библиотека */
+.book{display:flex;gap:14px;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;cursor:pointer;transition:transform .15s,border-color .2s}
+.book:active{transform:scale(.985)}
+.cover{width:54px;flex:none;border-radius:6px 10px 10px 6px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:26px;color:#fff;box-shadow:inset 4px 0 0 rgba(0,0,0,.25)}
+.book-info{flex:1;min-width:0}
+.book-info h3{font-size:17px;line-height:1.3;margin-bottom:6px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{background:var(--surface2);color:var(--accent);border-radius:7px;padding:2px 8px;font-weight:600;font-size:12px}
+.bar{height:4px;background:var(--surface2);border-radius:4px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.empty{text-align:center;color:var(--muted);padding:56px 24px;line-height:1.6}
+.empty .big{font-size:44px;margin-bottom:10px}
+.empty .btn{margin-top:18px;color:var(--text)}
+
+.lib-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.lib-actions .btn{padding:0 10px}
+.search{position:relative;margin-bottom:10px}
+.search input{width:100%;height:46px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 46px 0 14px;font-size:16px;-webkit-appearance:none;appearance:none}
+.search input:focus{outline:2px solid var(--accent);border-color:transparent}
+.search input::-webkit-search-cancel-button{display:none}
+.search button{position:absolute;right:2px;top:2px;width:42px;height:42px;color:var(--muted);font-size:22px}
+.snippet{font-family:var(--serif);font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5;overflow-wrap:anywhere}
+.snippet mark{background:var(--learn);color:var(--text);border-radius:3px}
+.online .panel{height:92vh;height:92dvh}
+.online-form{display:flex;gap:8px;margin:8px 0 12px}
+.online-form .search{flex:1;min-width:0;margin:0}
+.online-form input{background:var(--bg);padding-right:14px}
+.result{background:var(--surface2);border-radius:16px;padding:14px;margin-bottom:10px}
+.result h3{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.result>p{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.result .btn{background:var(--surface);font-size:14px}
+.result .note{margin-top:10px}
+.fallback{display:grid;gap:8px;margin-top:10px}
+a.btn,.result a.btn{text-decoration:none;color:var(--text)}
+
+/* Читалка */
+.reader-bar{border-bottom:1px solid var(--line);padding-left:10px;padding-right:10px;gap:6px}
+.reader-bar h2{flex:1;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.reader-progress{height:2px;background:transparent}
+.reader-progress i{display:block;height:100%;width:0;background:var(--accent)}
+#text{padding:22px 22px 72px;font-family:var(--reading-font,var(--serif));font-size:var(--reading-size);line-height:var(--reading-line,1.75);text-align:var(--reading-align,left);overflow-wrap:break-word}
+#text h2{font-size:1.35em;line-height:1.3;margin-bottom:1em;text-align:left}
+#text.justify p{-webkit-hyphens:auto;hyphens:auto}
+#text p{margin-bottom:1.1em}
+.w{border-radius:4px;cursor:pointer;transition:background-color .2s}
+.w.learning{background:var(--learn);box-shadow:inset 0 -2px 0 var(--learn-line)}
+.w.known{background:var(--done);box-shadow:inset 0 -2px 0 var(--done-line)}
+.w.selected{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+
+#text{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.w.pressed{background:var(--surface2)}
+.w.bookmark{text-decoration:underline wavy var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
+.w.flash{animation:flash 1.6s ease}
+@keyframes flash{20%,60%{background:var(--accent);color:var(--accent-ink)}}
+.to-mark{position:absolute;right:14px;bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.foot-row{display:flex;gap:10px}
+.foot-row .btn{min-width:0}
+#s-save{flex:1}
+.book .btn{margin-top:10px;font-size:14px;min-height:40px}
+
+/* Разбор предложения */
+.sheet-title h2.small{font-size:22px}
+.parts button{display:block;width:100%;text-align:left;background:var(--surface2);border-radius:14px;padding:10px 14px;margin-bottom:8px;overflow-wrap:anywhere}
+.parts button.learning{box-shadow:inset 4px 0 0 var(--learn-line)}
+.parts button.known{box-shadow:inset 4px 0 0 var(--done-line)}
+.parts b{font-family:var(--serif);font-size:18px;margin-right:8px}
+.parts small{color:var(--muted);font-size:13px}
+.parts div{font-size:15px;margin-top:2px}
+.word-main b.long{font-size:16px;font-weight:600}
+
+/* Словарь */
+.segment{display:flex;background:var(--surface);border-radius:12px;padding:3px;margin-bottom:12px}
+.segment button{flex:1;min-height:36px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:600}
+.segment button.on{background:var(--surface2);color:var(--text)}
+.word{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--learn-line);border-radius:16px;padding:12px 12px 10px 14px;margin-bottom:10px}
+.word.known{border-left-color:var(--done-line)}
+.word-top{display:flex;gap:10px;align-items:flex-start}
+.word-main{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.word-main b{font-size:19px;font-family:var(--serif)}
+.word-main span{color:var(--muted);font-size:14px;margin-left:8px}
+.word-main div{margin-top:3px;font-size:15px}
+.word-bottom{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
+.word-bottom time{flex:1}
+.chip{border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--learn);color:var(--learn-ink)}
+.chip.known{background:var(--done);color:var(--done-ink)}
+
+/* Навигация */
+nav{display:flex;border-top:1px solid var(--line);background:var(--surface);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:var(--tabs-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);font-weight:600;transition:color .2s}
+nav button.on{color:var(--accent)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Шторка и модальные окна */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;z-index:10}
+.backdrop.open{opacity:1;visibility:visible;transition:opacity .3s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--surface);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.45);transform:translateY(105%);visibility:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s;z-index:11}
+.sheet.open{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.22,1,.36,1)}
+.sheet.dragging{transition:none}
+.grab{flex:none;padding:10px 0 6px;touch-action:none;cursor:grab}
+.grab::before{content:"";display:block;width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto}
+.sheet-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:4px 16px 12px 20px;touch-action:none}
+.sheet-title{flex:1;min-width:0}
+.sheet-title h2{font-family:var(--serif);font-size:30px;line-height:1.2;overflow-wrap:anywhere}
+.ipa{color:var(--muted);font-size:15px;margin-top:2px;min-height:18px}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:0 20px 14px;overscroll-behavior:contain}
+.sheet-foot{flex:none;padding:10px 20px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid var(--line)}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:14px 0 8px;font-weight:700}
+.translation{font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.alts button{background:var(--surface2);border-radius:20px;padding:6px 12px;font-size:14px}
+.def{margin-bottom:10px;line-height:1.5;font-size:15px}
+.def em{color:var(--accent);font-size:13px;margin-right:6px}
+.example{display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:8px}
+.example p{flex:1;font-family:var(--serif);font-style:italic;line-height:1.5;font-size:16px}
+.example .icon-btn{background:var(--surface)}
+.note{color:var(--muted);font-size:14px;line-height:1.5}
+.note .btn{margin-top:8px;color:var(--text)}
+.loader{display:flex;flex-direction:column;gap:9px}
+.loader i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface2) 25%,var(--shimmer) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite linear}
+.loader i:nth-child(2){width:75%}.loader i:nth-child(3){width:55%}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);animation:fadeOnly .2s}
+@keyframes fadeOnly{from{opacity:0}}
+.panel{width:100%;max-width:720px;max-height:94vh;max-height:94dvh;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);animation:rise .35s cubic-bezier(.22,1,.36,1)}
+@keyframes rise{from{transform:translateY(100%)}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.field{display:block;margin-top:12px;font-size:13px;color:var(--muted);font-weight:600}
+.field input,.field textarea{display:block;width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;color:var(--text);font-weight:400}
+.field textarea{min-height:150px;resize:vertical;line-height:1.5}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.file-input{position:absolute;opacity:0;width:1px;height:1px}
+.form-actions{margin-top:14px;display:grid;gap:10px}
+.hint-note{color:var(--muted);font-size:12px;margin-top:6px}
+.error{color:var(--danger);font-size:14px;margin-top:10px}
+
+/* Коллекции */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button,.pick{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button.on,.pick.on{border-color:var(--accent);color:var(--accent)}
+.chips small{opacity:.7;margin-left:6px}
+.link{display:inline-block;color:var(--danger);font-size:13px;padding:0 4px 12px}
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;max-height:28vh;overflow-y:auto}
+.pick{background:var(--surface2)}
+.pick.danger{color:var(--danger)}
+.coll{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Контекст */
+.context{background:var(--surface2);border-radius:14px;padding:12px 14px}
+.context-row{display:flex;gap:10px;align-items:flex-start}
+.context-row p{flex:1;font-family:var(--serif);line-height:1.55;font-size:16px;overflow-wrap:anywhere}
+.context .icon-btn{background:var(--surface)}
+.context .note{margin-top:8px}
+mark.target{background:var(--learn);color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;border-radius:4px;padding:0 2px}
+.text-btn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 0 0;text-align:left}
+
+/* Свайп-карточки */
+.segment.small button{min-height:34px;font-size:13px}
+.counter{text-align:center;color:var(--muted);font-size:13px;font-weight:600;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.stack{position:relative;height:clamp(270px,42vh,420px);height:clamp(270px,42dvh,420px);margin:0 4px 26px}
+.swipe{position:absolute;inset:0;perspective:1200px;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .3s;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.swipe.dragging{transition:none;cursor:grabbing}
+.swipe.d1{transform:translateY(11px) scale(.955);pointer-events:none}
+.swipe.d2{transform:translateY(22px) scale(.91);pointer-events:none}
+.flip{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.8,.3,1)}
+.flip.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;padding:20px;text-align:center;overflow-y:auto;overflow-wrap:anywhere;touch-action:pan-y}
+.face>.inner{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.face.back{transform:rotateY(180deg);pointer-events:none}
+.flipped .face.back{pointer-events:auto}
+.flipped .face.front{pointer-events:none}
+.face .big-word{font-family:var(--serif);font-size:38px;max-width:100%}
+.face .tr{font-size:28px;font-weight:600;max-width:100%}
+.face .sentence{font-family:var(--serif);font-size:20px;line-height:1.6}
+.face .sentence.small{font-size:15px;color:var(--muted)}
+.face .context-tr{font-size:17px;line-height:1.5}
+.face .hint{color:var(--muted);font-size:13px}
+.face .icon-btn{width:52px;height:52px;border-radius:26px;font-size:21px}
+.face .loader{width:80%}
+.stamp{position:absolute;top:18px;z-index:2;border:3px solid;border-radius:10px;padding:4px 12px;font-weight:800;font-size:18px;opacity:0;pointer-events:none;background:var(--surface)}
+.stamp.prev{left:16px;color:var(--accent);transform:rotate(-12deg)}
+.stamp.next{right:16px;color:var(--accent);transform:rotate(12deg)}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swipe-hint{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px}
+.deck-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.deck-tools .btn{min-height:36px;padding:0 8px;font-size:13px}
+.deck-tools .danger{color:var(--danger)}
+.card-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.face .card-actions .btn{min-height:52px;border-radius:26px}
+.done-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.stack.free{height:auto}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.match button{min-height:52px;padding:8px 10px;border-radius:14px;background:var(--surface);border:2px solid var(--line);font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.match button[lang=en]{font-family:var(--serif)}
+.match button.picked{border-color:var(--accent)}
+.match button.right{background:var(--done);border-color:var(--done-line)}
+.match button.wrong{background:rgba(220,60,50,.22);border-color:var(--danger)}
+.match button:disabled{cursor:default}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30;width:max-content;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.mode{display:flex;gap:4px;margin:6px 12px 0;background:var(--surface);border-radius:12px;padding:3px}
+.mode button{flex:1;min-height:34px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:600}
+.mode button.on{background:var(--surface2);color:var(--text)}
+.w.in-sentence{background:var(--learn);border-radius:0}
+.rule{background:var(--surface2);border-radius:14px;margin-bottom:8px;padding:0 14px}
+.rule summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:15px}
+.rule p{font-size:14px;line-height:1.5;margin-bottom:10px;overflow-wrap:anywhere}
+.def .orig{display:block;color:var(--muted);font-size:13px}
+#settings-modal .segment{background:var(--bg);margin:6px 0 4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+:root[data-theme=sepia]{color-scheme:light;--bg:#efe4cf;--surface:#f7eedc;--surface2:#e6d8bd;--line:#d5c3a1;--text:#3d3024;--muted:#6f5d47;--accent:#8c4d16;--accent-ink:#fff8ec;--danger:#a32f27;--learn:rgba(190,135,10,.24);--learn-line:#a87a0c;--learn-ink:#684a00;--done:rgba(55,130,75,.2);--done-line:#3f7f4f;--done-ink:#245a35;--glass:rgba(241,230,208,.74);--shimmer:#f3e8d2;--shadow:0 1px 2px rgba(80,55,20,.08),0 6px 18px -12px rgba(80,55,20,.3)}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f5f3;--surface:#fff;--surface2:#ebe9e5;--line:#dcd9d3;--text:#23211f;--muted:#66625c;--accent:#955509;--accent-ink:#fff;--danger:#b3302a;--learn:rgba(228,174,20,.24);--learn-line:#b8890c;--learn-ink:#6d5000;--done:rgba(45,150,90,.18);--done-line:#2f8a57;--done-ink:#1d613b;--glass:rgba(250,249,247,.74);--shimmer:#f8f7f5;--shadow:0 1px 2px rgba(30,25,20,.06),0 6px 18px -12px rgba(30,25,20,.25)}
+:root[data-theme=oled]{--bg:#000;--surface:#0d0c0b;--surface2:#1a1816;--line:#2a2724;--text:#dcd7cf;--muted:#948e85;--glass:rgba(0,0,0,.72);--shimmer:#2b2825;--shadow:none}
+
+/* Обновлённое оформление */
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;vertical-align:-4px}
+.icon-btn{border:1px solid var(--line)}
+.icon-btn.ghost{border-color:transparent}
+#app{position:relative}
+main{position:static}
+.view{--head-h:72px}
+.chrome{position:absolute;top:0;left:0;right:0;z-index:3}
+.chrome,nav{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+.chrome{border-bottom:1px solid var(--line)}
+.chrome .topbar{border:0}
+#view-reader .chrome{padding-bottom:8px}
+.scroll{padding-top:var(--head-h);padding-bottom:calc(var(--tabs-h) + env(safe-area-inset-bottom));scroll-padding-top:var(--head-h)}
+.pad{padding-top:12px}
+nav{position:absolute;left:0;right:0;bottom:0;z-index:5}
+.to-mark{bottom:calc(var(--tabs-h) + env(safe-area-inset-bottom) + 14px);box-shadow:var(--shadow);z-index:2}
+.book,.word,.result{border:1px solid var(--line);box-shadow:var(--shadow)}
+.word{border-left:4px solid var(--learn-line)}
+.word.known{border-left-color:var(--done-line)}
+.face{box-shadow:var(--shadow)}
+.sheet,.panel{border:1px solid var(--line);border-bottom:0}
+.cover{position:relative;width:64px;height:92px;align-self:flex-start;border-radius:4px 8px 8px 4px;background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(0,0,0,.28)),var(--c);box-shadow:0 5px 10px -5px rgba(0,0,0,.55);padding-left:7px}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:9px;border-radius:4px 0 0 4px;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(0,0,0,.08) 70%,rgba(255,255,255,.22))}
+.cover::after{content:"";position:absolute;inset:6px 6px 6px 15px;border:1px solid rgba(255,255,255,.26);border-radius:2px}
+.book-info h3{font-family:var(--serif);font-size:18px;margin-bottom:4px}
+.author{font-size:13px;margin-bottom:6px;overflow-wrap:anywhere}
+.meta{font-variant-numeric:tabular-nums}
+.progress{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress .bar{flex:1;margin:0;height:5px}
+.book>.icon-btn{min-width:36px;height:36px;margin:-6px -6px 0 -8px}
+.empty .big .i{width:44px;height:44px;stroke-width:1.3}
+.face .icon-btn .i{width:24px;height:24px}
+.w.bookmark.first::before{content:"";display:inline-block;width:.6em;height:.8em;margin-right:.12em;background:var(--accent);-webkit-mask:var(--mark) center/contain no-repeat;mask:var(--mark) center/contain no-repeat;--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M0 0h12v16l-6-4-6 4z'/%3E%3C/svg%3E")}
+.w.selected.bookmark.first::before{background:var(--accent-ink)}
+#theme-pick button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 0;font-size:13px}
+#theme-pick i{width:24px;height:24px;border-radius:50%;border:1px solid var(--muted)}
+@media (prefers-reduced-transparency:reduce){.chrome,nav{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Полировка: контраст, обводки, safe-area */
+:root{--edge:#736d66;--lift:0 -10px 40px rgba(0,0,0,.45);--glass:rgba(27,25,23,.86)}
+:root[data-theme=sepia]{--edge:#90805f;--muted:#685640;--learn-line:#946b08;--glass:rgba(241,230,208,.88);--lift:0 -8px 30px rgba(80,55,20,.22)}
+:root[data-theme=light]{--edge:#8a857d;--learn-line:#a37a06;--glass:rgba(250,249,247,.88);--lift:0 -8px 30px rgba(30,25,20,.18)}
+:root[data-theme=oled]{--edge:#69635c;--line:#35312d;--glass:rgba(0,0,0,.86);--lift:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.chrome,nav{background:var(--surface)}}
+.search input,.field input,.field textarea{border-color:var(--edge)}
+#theme-pick i{border-color:var(--edge)}
+.grab::before{background:var(--edge)}
+.sheet{box-shadow:var(--lift)}
+.tag{box-shadow:inset 0 0 0 1px var(--line)}
+.chip{box-shadow:inset 0 0 0 1px var(--learn-line)}
+.chip.known{box-shadow:inset 0 0 0 1px var(--done-line)}
+.segment button.on,.mode button.on{box-shadow:inset 0 0 0 1px var(--edge)}
+mark.target,.w{-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.w.selected.in-sentence{background:var(--accent);color:var(--accent-ink);border-radius:4px}
+
+.search button{display:flex;align-items:center;justify-content:center}
+nav button:focus-visible{outline-offset:-4px;border-radius:12px}
+.mode{margin-left:10px;margin-right:10px}
+.sheet-head>.icon-btn{margin-top:-3px}
+.panel-head .icon-btn{margin-right:-10px}
+.topbar{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.reader-bar{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.sheet-head{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.sheet-body,.sheet-foot{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.panel{--pl:max(18px,env(safe-area-inset-left));--pr:max(18px,env(safe-area-inset-right));padding-left:var(--pl);padding-right:var(--pr);max-height:min(94vh,calc(100vh - env(safe-area-inset-top) - 8px));max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top) - 8px));overscroll-behavior:contain;scroll-padding-top:68px}
+.panel-head{position:sticky;top:-18px;z-index:2;background:var(--surface);margin:-18px calc(-1 * var(--pr)) 6px calc(-1 * var(--pl));padding:14px var(--pr) 8px var(--pl)}
+
+/* Настройки текста: поповер под шапкой читалки */
+.reader-bar{gap:4px}
+.reader-bar .icon-btn{min-width:38px;padding:0}
+#text-btn{font-family:var(--serif)}
+#text-btn[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+.popover{position:absolute;top:calc(env(safe-area-inset-top) + 62px);right:max(10px,env(safe-area-inset-right));width:min(350px,calc(100% - 20px));max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:4;animation:fade .2s ease}
+.popover .label{margin:0 0 6px}
+.popover .segment{background:var(--bg);margin-bottom:10px}
+.popover .segment button{min-height:40px;font-size:13px}
+.popover [data-value=serif]{font-family:var(--serif)}
+.popover [data-value=script]{font-family:var(--script);font-size:15px;line-height:1.2;letter-spacing:.01em}
+
+/* Прописной шрифт в тексте книги. letter-spacing не меняем, чтобы буквы оставались связанными */
+#text.script{font-size:calc(var(--reading-size) * 1.1);word-spacing:.06em;overflow-wrap:break-word}
+/* Подсветка чуть шире, чтобы накрывать росчерки; отрицательный margin сохраняет расстановку слов */
+#text.script .w{padding:0 .1em;margin:0 -.1em}
+#text.script .w.bookmark{text-underline-offset:7px}
+
+/* Карточки: плотный картон, двойная рамка, объёмная стопка */
+:root{--card-top:var(--surface);--card-low:color-mix(in srgb,var(--surface),#000 22%);--card-inner:rgba(255,255,255,.06);--card-shadow:0 2px 3px rgba(0,0,0,.35),0 12px 26px -10px rgba(0,0,0,.6);--under:rgba(0,0,0,.6)}
+:root[data-theme=sepia]{--card-low:color-mix(in srgb,var(--surface),#9a7438 14%);--card-inner:rgba(140,96,36,.28);--card-shadow:0 2px 3px rgba(80,55,20,.16),0 12px 24px -10px rgba(80,55,20,.38);--under:rgba(80,55,20,.34)}
+:root[data-theme=light]{--card-low:color-mix(in srgb,var(--surface),#8a745a 9%);--card-inner:rgba(130,100,65,.2);--card-shadow:0 1px 3px rgba(30,25,20,.12),0 12px 24px -10px rgba(30,25,20,.28);--under:rgba(30,25,20,.25)}
+:root[data-theme=oled]{--card-low:#050505;--card-inner:rgba(255,255,255,.06);--card-shadow:0 0 0 1px rgba(255,255,255,.04);--under:rgba(255,235,205,.11)}
+#cards-pane .stack{height:clamp(300px,calc(100vh - 400px),480px);height:clamp(300px,calc(100dvh - 400px),480px);margin:0 10px 32px;isolation:isolate}
+#cards-pane .stack.free{height:auto;margin-bottom:16px}
+#cards-pane .stack:has(.swipe)::after{content:"";position:absolute;z-index:-1;left:2%;right:2%;bottom:-30px;height:32px;background:radial-gradient(closest-side,var(--under),transparent);pointer-events:none}
+#cards-pane .swipe.d1{transform:translate(5px,12px) rotate(1.4deg) scale(.965)}
+#cards-pane .swipe.d2{transform:translate(-6px,23px) rotate(-1.8deg) scale(.935)}
+#cards-pane .face{padding:18px;border:1.5px solid var(--edge);border-radius:22px;background:linear-gradient(165deg,var(--card-top) 35%,var(--card-low));box-shadow:inset 0 0 0 1px var(--card-inner),var(--card-shadow);outline:1px solid var(--card-inner);outline-offset:-8px}
+#cards-pane .d1 .face{background:var(--card-low)}
+#cards-pane .d2 .face{background:color-mix(in srgb,var(--card-low),var(--bg) 45%)}
+#cards-pane .swipe:focus-visible .face,#cards-pane .swipe.dragging .face{border-color:var(--accent)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex:none;padding:0 2px}
+.card-top span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex:none;padding:3px 10px;border-radius:20px;border:1px solid var(--learn-line);background:var(--learn);color:var(--learn-ink);font-weight:700}
+.badge.known{border-color:var(--done-line);background:var(--done);color:var(--done-ink)}
+#cards-pane .face.front>.inner{flex:1 0 auto;margin:0;padding:12px 4px 2px;gap:10px}
+#cards-pane .front .inner>:first-child{margin-top:auto}
+#cards-pane .front .card-actions{margin-top:auto}
+#cards-pane .face .big-word{font-size:44px;line-height:1.15}
+#cards-pane .ipa:empty{display:none}
+.divider{display:block;flex:none;width:72px;height:1px;background:var(--edge)}
+#cards-pane .face .card-actions .icon-btn,#cards-pane .face .card-actions .btn{height:48px;min-height:48px;border:1.5px solid var(--edge);border-radius:14px;background:var(--surface2)}
+#cards-pane .face .card-actions .icon-btn{width:56px}
+#cards-pane .face.back>.inner{gap:8px;width:100%}
+#cards-pane .face .tr{font-size:32px;line-height:1.2}
+.orig-word{font-family:var(--serif);font-size:20px}
+.card-context{width:100%;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);display:flex;flex-direction:column;gap:8px;align-items:center}
+.card-context>div:empty,.card-context:not(:has(>div:not(:empty))){display:none}
+#cards-pane .card-context .sentence.small{color:var(--text);font-size:16px}
+#cards-pane .card-context .context-tr{color:var(--muted);font-size:14px}
+#cards-pane .back-btn{min-height:40px;margin-top:4px;border:1.5px solid var(--edge);font-size:14px;flex:none}
+#cards-pane .stamp{top:54px;border-width:4px;border-radius:14px;padding:6px 14px;letter-spacing:.04em;background:color-mix(in srgb,var(--surface) 72%,transparent)}
+#c-grade .btn.primary{grid-column:1/-1}
+#c-grade{gap:12px;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#c-grade .btn{min-height:54px;border:1.5px solid var(--learn-line);border-radius:16px;background:linear-gradient(var(--learn),var(--learn)),var(--surface);color:var(--learn-ink);font-weight:700;box-shadow:inset 0 0 0 1px var(--card-inner),0 3px 0 -1px var(--learn-line)}
+#c-grade .btn.primary{border-color:var(--done-line);background:linear-gradient(var(--done),var(--done)),var(--surface);color:var(--done-ink);box-shadow:inset 0 0 0 1px var(--card-inner),0 3px 0 -1px var(--done-line)}
+#cards-pane .deck-tools .btn,#cards-pane .done-actions .btn,#cards-pane .match button{border:1.5px solid var(--edge);border-radius:14px;background:linear-gradient(165deg,var(--card-top),var(--card-low));box-shadow:inset 0 0 0 1px var(--card-inner),0 3px 8px -4px var(--under)}
+#cards-pane .done-actions .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#cards-pane .match button.picked{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+#cards-pane .match button.right{border-color:var(--done-line);background:linear-gradient(var(--done),var(--done)),var(--surface)}
+#cards-pane .match button.wrong{border-color:var(--danger);background:linear-gradient(rgba(220,60,50,.22),rgba(220,60,50,.22)),var(--surface)}
+#c-stack>.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--edge);border-radius:22px;background:linear-gradient(165deg,var(--card-top) 35%,var(--card-low));box-shadow:inset 0 0 0 1px var(--card-inner),var(--card-shadow)}
+@media (hover:hover){#cards-pane .btn:not(:disabled):hover,#cards-pane .icon-btn:hover,#cards-pane .match button:not(:disabled):hover{filter:brightness(1.1);border-color:var(--accent)}}
+#cards-pane .btn:not(:disabled):active,#cards-pane .match button:not(:disabled):active{transform:translateY(2px) scale(.98)}
+
+/* Выдвижные настройки карточек */
+.drawer-shade{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;touch-action:none}
+.drawer-shade.open{opacity:1;visibility:visible;transition:opacity .3s}
+.drawer{position:fixed;top:0;bottom:0;right:0;z-index:9;width:min(300px,calc(100% - 48px));transform:translateX(100%);transition:transform .35s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
+.drawer.open{transform:none}
+.drawer.dragging{transition:none}
+.drawer-tab{position:absolute;right:100%;top:50%;width:28px;height:116px;margin-top:-58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--surface2);border:1px solid var(--edge);border-right:0;border-radius:12px 0 0 12px;color:var(--accent);font-size:11px;font-weight:700;touch-action:none;box-shadow:var(--shadow)}
+.drawer-tab span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.drawer-tab .i{width:18px;height:18px}
+.drawer-body{height:100%;touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-left:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) 16px;visibility:hidden;transition:visibility 0s .35s}
+.drawer.open .drawer-body{visibility:visible;transition:none;box-shadow:var(--lift)}
+.drawer.dragging .drawer-body{visibility:visible;transition:none}
+.drawer-body .panel-head{position:static;margin:0;padding:0;background:none}
+.drawer-body .panel-head .icon-btn{margin-right:-8px}
+.drawer-body .segment{background:var(--bg);margin-bottom:0}
+.drawer-body .segment button{min-height:44px}
+#cards-pane .drawer-body .deck-tools{grid-template-columns:1fr;gap:10px;margin:0}
+#cards-pane .drawer-body .deck-tools .btn{min-height:46px;font-size:14px}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.4 1.7 1 2.3-.8 1.7 3-1.8 1.6v2l1.8 1.6-1.7 3-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-3 1.8-1.6v-2L4.100 8.6l1.700-3 2.300.8 1.700-1z"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol><symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol><symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol><symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="8" width="13" height="12" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v9"/></symbol></svg>
+<div id="app">
+  <main>
+    <section class="view" id="view-library">
+      <div class="chrome"><header class="topbar"><h1>Библиотека</h1><button class="icon-btn open-settings" aria-label="Настройки"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button></header></div>
+      <div class="scroll"><div class="pad">
+        <div class="lib-actions">
+          <button class="btn primary" id="add-book">+ Добавить книгу</button>
+          <button class="btn" id="find-online">Найти онлайн</button>
+        </div>
+        <div class="search">
+          <input type="search" id="lib-search" placeholder="Название, тег или слово из текста" aria-label="Поиск по библиотеке" autocomplete="off" enterkeyhint="search">
+          <button type="button" id="lib-clear" aria-label="Очистить поиск" hidden><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="chips" id="lib-tags" hidden></div>
+        <div id="books"></div>
+      </div></div>
+    </section>
+
+    <section class="view" id="view-reader">
+      <div class="chrome">
+      <header class="topbar reader-bar">
+        <button class="icon-btn ghost" id="back" aria-label="К библиотеке"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+        <h2 id="reader-title">Читалка</h2>
+        <button class="icon-btn" id="font-minus" aria-label="Уменьшить шрифт">A−</button>
+        <button class="icon-btn" id="font-plus" aria-label="Увеличить шрифт">A+</button>
+        <button class="icon-btn" id="text-btn" aria-label="Настройки текста" aria-expanded="false" aria-controls="text-pop">Aa</button>
+        <button class="icon-btn open-settings" aria-label="Настройки"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      </header>
+      <div class="popover" id="text-pop" role="dialog" aria-label="Настройки текста" hidden>
+        <div class="label">Шрифт</div>
+        <div class="segment" role="group" aria-label="Шрифт" data-setting="fontFamily">
+          <button type="button" data-value="serif">С засечками</button>
+          <button type="button" data-value="sans">Без засечек</button>
+          <button type="button" data-value="script">Прописной</button>
+        </div>
+        <div class="label">Интервал</div>
+        <div class="segment" role="group" aria-label="Межстрочный интервал" data-setting="lineHeight">
+          <button type="button" data-value="1.55">Компактный</button>
+          <button type="button" data-value="1.75">Средний</button>
+          <button type="button" data-value="1.95">Свободный</button>
+        </div>
+        <div class="label">Выравнивание</div>
+        <div class="segment" role="group" aria-label="Выравнивание" data-setting="textAlign">
+          <button type="button" data-value="left">По левому краю</button>
+          <button type="button" data-value="justify">По ширине</button>
+        </div>
+      </div>
+      <div class="reader-progress"><i id="reader-bar"></i></div>
+      <div class="mode" id="tap-mode" aria-label="Что выбирать нажатием">
+        <button data-tap="word">Слово</button>
+        <button data-tap="sentence">Предложение</button>
+      </div>
+      </div>
+      <div class="scroll" id="reader-scroll"><article id="text" lang="en"></article></div>
+      <button class="btn primary to-mark" id="to-mark" hidden><svg class="i" aria-hidden="true"><use href="#i-mark"/></svg> К закладке</button>
+    </section>
+
+    <section class="view" id="view-dict">
+      <div class="chrome"><header class="topbar"><h1>Словарь</h1><button class="icon-btn open-settings" aria-label="Настройки"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button></header></div>
+      <div class="scroll"><div class="pad">
+        <div class="chips" id="collections"></div>
+        <div id="collection-actions"></div>
+        <div class="segment" id="dict-view">
+          <button data-view="list">Список</button>
+          <button data-view="cards">Карточки</button>
+        </div>
+        <div id="list-pane">
+          <div class="segment small" id="filters">
+            <button data-filter="all">Все</button>
+            <button data-filter="learning">Учу</button>
+            <button data-filter="known">Знаю</button>
+          </div>
+          <div id="words"></div>
+        </div>
+        <div id="cards-pane">
+          <div class="drawer-shade" id="card-shade"></div>
+          <aside class="drawer" id="card-drawer" aria-label="Настройки карточек">
+            <button type="button" class="drawer-tab" id="card-tab" aria-label="Настройки карточек" aria-expanded="false" aria-controls="card-drawer-body"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>Настройки</span></button>
+            <div class="drawer-body" id="card-drawer-body" inert>
+              <div class="panel-head"><h2>Карточки</h2><button type="button" class="icon-btn ghost" id="card-drawer-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+              <div class="label">Что на лицевой стороне</div>
+          <div class="segment small" id="card-mode">
+            <button data-mode="word">Слово</button>
+            <button data-mode="sentence">В предложении</button>
+          </div>
+              <div class="label">Какие слова</div>
+          <div class="segment small" id="card-queue">
+            <button data-queue="learning">Только учу</button>
+            <button data-queue="all">Все из коллекции</button>
+          </div>
+              <div class="label">Колода</div>
+          <div class="deck-tools">
+            <button class="btn" type="button" id="c-refresh">Обновить колоду</button>
+            <button class="btn danger" type="button" id="c-clear">Очистить колоду</button>
+          </div>
+            </div>
+          </aside>
+          <div class="counter" id="c-count" aria-live="polite"></div>
+          <div class="stack" id="c-stack"></div>
+          <div class="grade" id="c-grade"></div>
+        </div>
+      </div></div>
+    </section>
+  </main>
+
+  <nav aria-label="Разделы">
+    <button data-tab="library"><svg viewBox="1.25 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.500-3.500.8z"/></svg>Библиотека</button>
+    <button data-tab="reader"><svg viewBox="0 0 24 24"><path d="M2 5c4-1.500 8-1 10 1.500C14 4 18 3.500 22 5v14c-4-1.500-8-1-10 1.500C10 18 6 17.500 2 19zM12 6.500v14"/></svg>Читалка</button>
+    <button data-tab="dict"><svg viewBox="-.5 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 19a2 2 0 0 1 2-2h13M9 8h6M9 12h4"/></svg>Словарь</button>
+  </nav>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-word">
+  <div class="grab" data-drag></div>
+  <div class="sheet-head" data-drag>
+    <div class="sheet-title"><h2 id="s-word" lang="en"></h2><div class="ipa" id="s-ipa"></div></div>
+    <button class="icon-btn" id="s-speak" aria-label="Озвучить"><svg class="i" aria-hidden="true"><use href="#i-speak"/></svg></button>
+    <button class="icon-btn ghost" id="s-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="sheet-body" id="s-body">
+    <div class="label">Перевод</div><div id="s-translation"></div>
+    <div id="s-context"></div>
+    <div id="s-grammar"></div>
+    <div id="s-dictionary"></div>
+  </div>
+  <div class="sheet-foot"><div class="picker" id="s-picker" hidden></div><div class="foot-row"><button class="btn" id="s-mark" hidden></button><button class="btn" id="s-save"></button></div></div>
+</div>
+
+<div class="modal" id="add-modal" hidden>
+  <form class="panel" id="add-form" novalidate>
+    <div class="panel-head"><h2>Новая книга</h2><button type="button" class="icon-btn ghost" id="add-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <label class="field">Ссылка на книгу или статью<input id="f-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+    <div class="form-actions"><button type="button" class="btn" id="f-link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg> Загрузить по ссылке</button></div>
+    <div class="hint-note">Если сайт не даёт читать себя напрямую, ссылка отправляется сервису r.jina.ai.</div>
+    <label class="field">Название<input id="f-title" maxlength="120" placeholder="Например, The Little Prince"></label>
+    <label class="field">Уровень или тег (необязательно)<input id="f-level" maxlength="20" placeholder="A1–A2"></label>
+    <label class="field">Текст на английском<textarea id="f-text" lang="en" placeholder="Вставьте сюда текст книги или главы…"></textarea></label>
+    <div class="form-actions">
+      <label class="btn"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg> Загрузить файл (EPUB, FB2, PDF, DOCX, TXT…)<input type="file" class="file-input" id="f-file"></label>
+      <button type="submit" class="btn primary">Добавить в библиотеку</button>
+    </div>
+    <div class="error" id="f-error" role="alert" hidden></div>
+  </form>
+</div>
+
+<div class="modal online" id="online-modal" hidden>
+  <div class="panel">
+    <div class="panel-head"><h2>Найти онлайн</h2><button type="button" class="icon-btn ghost" id="online-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <form class="online-form" id="online-form">
+      <div class="search"><input type="search" id="online-query" placeholder="Название или автор" aria-label="Поиск в каталоге" autocomplete="off" enterkeyhint="search"></div>
+      <button type="submit" class="btn primary">Искать</button>
+    </form>
+    <div id="online-results" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="modal" id="name-modal" hidden>
+  <form class="panel" id="name-form" novalidate>
+    <div class="panel-head"><h2>Новая коллекция</h2><button type="button" class="icon-btn ghost" id="name-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <label class="field">Название<input id="f-collection" maxlength="30" placeholder="Например, Путешествия" autocomplete="off"></label>
+    <div class="form-actions"><button type="submit" class="btn primary">Создать</button></div>
+    <div class="error" id="n-error" role="alert" hidden></div>
+  </form>
+</div>
+
+<div class="modal" id="settings-modal" hidden>
+  <div class="panel">
+    <div class="panel-head"><h2>Настройки</h2><button type="button" class="icon-btn ghost" id="settings-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="label">Тема оформления</div>
+    <div class="segment" id="theme-pick">
+      <button type="button" data-theme-id="dark"><i style="background:#201e1c"></i>Тёмная</button>
+      <button type="button" data-theme-id="sepia"><i style="background:#efe4cf"></i>Сепия</button>
+      <button type="button" data-theme-id="light"><i style="background:#fff"></i>Светлая</button>
+      <button type="button" data-theme-id="oled"><i style="background:#000"></i>OLED</button>
+    </div>
+    <div class="label">Язык определений</div>
+    <div class="segment" id="def-lang">
+      <button data-lang="ru">Русский</button>
+      <button data-lang="en">English</button>
+      <button data-lang="both">Оба</button>
+    </div>
+    <div class="hint-note">Русские определения переводятся автоматически, поэтому бывают неточными и расходуют дневной лимит бесплатного переводчика.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* ---------- Утилиты ---------- */
+const $ = id => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'class') node.className = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
+}
+
+let toastTimer;
+function toast(message) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- Хранилище ---------- */
+// Основное хранилище: localStorage. IndexedDB держит тексты книг (там много места) и запасную копию остального
+let db = null;
+const disk = new Map(); // копия IndexedDB в памяти
+function idbWrite(key, value) {
+  if (!db) return;
+  const fail = () => {
+    if (value === undefined) return;
+    try { localStorage.setItem('reader.' + key, JSON.stringify(value)); }
+    catch { toast('Не удалось сохранить: на телефоне мало места'); }
+  };
+  try {
+    const tx = db.transaction('kv', 'readwrite');
+    value === undefined ? tx.objectStore('kv').delete(key) : tx.objectStore('kv').put(value, key);
+    tx.onabort = fail;
+  } catch { fail(); }
+}
+
+async function openStorage() {
+  try {
+    db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('chitalka', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('kv');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      setTimeout(() => reject(new Error('timeout')), 4000);
+    });
+    await new Promise((resolve, reject) => {
+      const cursor = db.transaction('kv').objectStore('kv').openCursor();
+      cursor.onsuccess = () => {
+        const c = cursor.result;
+        if (!c) return resolve();
+        disk.set(c.key, c.value);
+        c.continue();
+      };
+      cursor.onerror = () => reject(cursor.error);
+    });
+    // Переносим то, что уже сохранено в прошлой версии
+    for (const full of Object.keys(localStorage)) {
+      if (!full.startsWith('reader.') || full === 'reader.cache') continue;
+      const key = full.slice(7), value = JSON.parse(localStorage.getItem(full));
+      disk.set(key, value);
+      idbWrite(key, value);
+    }
+  } catch {}
+  // Просим браузер не удалять данные при нехватке места
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+}
+
+const store = {
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem('reader.' + key);
+      if (raw !== null) return JSON.parse(raw);
+    } catch {}
+    return disk.has(key) ? disk.get(key) : fallback;
+  },
+  set(key, value) {
+    if (db && key !== 'cache') {
+      disk.set(key, value);
+      idbWrite(key, value);
+      if (key.startsWith('text.')) return true;
+    }
+    try { localStorage.setItem('reader.' + key, JSON.stringify(value)); return true; }
+    catch {
+      // localStorage заполнен: тексты уже есть в IndexedDB, освобождаем место
+      try {
+        if (db) for (const full of Object.keys(localStorage)) if (full.startsWith('reader.text.')) localStorage.removeItem(full);
+        localStorage.setItem('reader.' + key, JSON.stringify(value));
+        return true;
+      } catch {
+        try { localStorage.removeItem('reader.' + key); } catch {} // чтобы не читать устаревшее
+        return !!db && key !== 'cache';
+      }
+    }
+  },
+  remove(key) {
+    disk.delete(key);
+    idbWrite(key, undefined);
+    try { localStorage.removeItem('reader.' + key); } catch {}
+  }
+};
+
+// Тексты лежат отдельно от описаний книг, чтобы не переписывать их при каждой прокрутке
+let books, words, cache;
+const DEFAULT_COLLECTION = 'Основная';
+let collections, settings;
+function loadData() {
+  books = store.get('books', []);
+  words = store.get('words', {});
+  cache = store.get('cache', {});
+  collections = store.get('collections', [DEFAULT_COLLECTION]);
+  settings = Object.assign({ font: 19, lastBook: null, tab: 'library', filter: 'all', collection: null,
+  lastCollection: DEFAULT_COLLECTION, dictView: 'list', cardMode: 'word', cardQueue: 'learning', defLang: 'ru', tapMode: 'word', theme: 'dark',
+  fontFamily: 'serif', lineHeight: 1.75, textAlign: 'left' }, store.get('settings', {}));
+}
+const has = word => Object.prototype.hasOwnProperty.call(words, word);
+const memoryTexts = {};
+
+const saveBooks = () => store.set('books', books);
+const saveSettings = () => store.set('settings', settings);
+function saveWords() {
+  if (!store.set('words', words)) {
+    // Освобождаем место за счёт кэша переводов
+    cache = {}; store.remove('cache');
+    if (!store.set('words', words)) toast('Не удалось сохранить: память браузера заполнена');
+  }
+}
+const getText = id => memoryTexts[id] ?? store.get('text.' + id, '');
+
+/* ---------- Текст ---------- */
+const WORD_RE = /(\p{L}+(?:['’\-]\p{L}+)*)/gu;
+const normalize = w => w.toLowerCase().replace(/’/g, "'");
+const dictKey = w => normalize(w).replace(/'s$/, '');
+const isRu = text => /[а-яё]/i.test(text);
+const countWords = text => (text.match(WORD_RE) || []).length;
+const findEntry = token => {
+  const exact = normalize(token);
+  return has(exact) ? exact : (has(dictKey(token)) ? dictKey(token) : null);
+};
+
+function paragraphs(text) {
+  const clean = text.replace(/\r\n?/g, '\n').trim();
+  // Если есть пустые строки, одиночные переносы считаем переносами строк внутри абзаца
+  const parts = /\n[ \t]*\n/.test(clean) ? clean.split(/\n[ \t]*\n+/) : clean.split('\n');
+  return parts.map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+}
+
+/* ---------- Предложения ---------- */
+const MAX_SENTENCE = 300;
+
+// Предложение абзаца, в котором находится символ с номером offset
+function sentenceAt(paragraph, offset, max = MAX_SENTENCE) {
+  const boundary = /[.!?…]+["'”’»)\]]*\s+(?=(?:[—–]\s*)?["'“‘«(\[]*[\p{Lu}\d])/gu;
+  let start = 0, end = paragraph.length, match;
+  while ((match = boundary.exec(paragraph))) {
+    const next = match.index + match[0].length;
+    if (/\b(Mr|Mrs|Ms|Dr|St|Mt|Prof|Sr|Jr|vs|[A-HJ-Z])\.\s*$/.test(paragraph.slice(start, next))) continue;
+    if (offset < next) { end = next; break; }
+    start = next;
+  }
+  const sentence = paragraph.slice(start, end).trim();
+  if (sentence.length <= max) return sentence;
+  // Слишком длинное: вырезаем фрагмент вокруг слова по границам слов
+  let from = Math.max(start, offset - 130), to = Math.min(end, offset + 150);
+  if (from > start) from = paragraph.indexOf(' ', from) + 1 || from;
+  if (to < end) to = Math.max(paragraph.lastIndexOf(' ', to), offset + 1);
+  return (from > start ? '… ' : '') + paragraph.slice(from, to).trim() + (to < end ? ' …' : '');
+}
+
+function sentenceOfSpan(span, max) {
+  let offset = 0;
+  for (let node = span.parentNode.firstChild; node !== span; node = node.nextSibling) offset += node.textContent.length;
+  return sentenceAt(span.parentNode.textContent, offset, max);
+}
+
+// Предложение с выделенным целевым словом (только через DOM, без innerHTML)
+function marked(sentence, word) {
+  const parts = sentence.split(WORD_RE);
+  const tokens = parts.filter((_, i) => i % 2);
+  const exact = t => normalize(t) === word || dictKey(t) === word;
+  const forms = baseForms(word);
+  const match = tokens.some(exact) ? exact : t => baseForms(normalize(t)).some(f => forms.includes(f));
+  return parts.map((part, i) => (i % 2 && match(part)) ? el('mark', { class: 'target' }, part) : part);
+}
+
+/* ---------- Перенос данных из прошлой версии ---------- */
+// Ничего не удаляет: добавляет новые поля и переименовывает статус learned в known
+function migrate() {
+  let changed = false;
+  const missing = new Set();
+  for (const [key, entry] of Object.entries(words)) {
+    const status = entry.status === 'known' || entry.status === 'learned' ? 'known' : 'learning';
+    if (entry.status !== status) { entry.status = status; changed = true; }
+    if (!entry.collection) { entry.collection = DEFAULT_COLLECTION; changed = true; }
+    if (entry.contextSentence === undefined) { entry.contextSentence = ''; changed = true; missing.add(key); }
+    if (!collections.includes(entry.collection)) collections.push(entry.collection);
+  }
+  // Старым словам подбираем предложение из сохранённых книг
+  for (const book of books) {
+    if (!missing.size) break;
+    for (const paragraph of paragraphs(getText(book.id))) {
+      for (const match of paragraph.matchAll(WORD_RE)) {
+        const key = [normalize(match[0]), dictKey(match[0])].find(k => missing.has(k));
+        if (!key) continue;
+        words[key].contextSentence = sentenceAt(paragraph, match.index);
+        missing.delete(key);
+      }
+    }
+  }
+  if (!collections.includes(DEFAULT_COLLECTION)) collections.unshift(DEFAULT_COLLECTION);
+  if (changed) saveWords();
+  store.set('collections', collections);
+  if (settings.filter === 'learned') settings.filter = 'known';
+  if (settings.collection && !collections.includes(settings.collection)) settings.collection = null;
+}
+
+/* ---------- Демо-книга ---------- */
+const DEMO = `Tom lives in a small town near the sea. Every morning he gets up early and walks to the beach with his old dog, Max. The air is cool and the sky is pink. Tom likes this quiet time before work.
+
+One day Max stops near a big rock and starts to bark. Tom looks down and sees a green glass bottle in the sand. There is a piece of paper inside it. He opens the bottle carefully and reads the letter: "Hello! My name is Anna. I am ten years old and I live on a small island. If you find this, please write to me. I want a new friend."
+
+Tom smiles. He looks at the date on the letter and his eyes grow wide. Anna wrote it twenty years ago! "She is not a child now," he says to Max. But there is an address at the bottom of the page, so Tom decides to try.
+
+Three weeks later, a letter arrives. "I can't believe it!" Anna writes. "I am a teacher now, and my students love your story. Would you like to visit our island?" Tom reads the letter twice. Then he takes out his old suitcase, and Max wags his tail.`;
+
+// Убирает служебные блоки Project Gutenberg в начале и конце файла
+function stripBoilerplate(text) {
+  const clean = text.replace(/\r\n?/g, '\n');
+  const start = /\*\*\* ?START OF (THE|THIS) PROJECT GUTENBERG[\s\S]{0,300}?\*\*\*/i.exec(clean);
+  const body = start ? clean.slice(start.index + start[0].length) : clean;
+  const end = body.search(/\*\*\* ?END OF (THE|THIS) PROJECT GUTENBERG/i);
+  return (end >= 0 ? body.slice(0, end) : body).trim();
+}
+
+function addBook(title, level, rawText, extra = {}) {
+  const text = stripBoilerplate(rawText);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  if (!store.set('text.' + id, text)) return null;
+  const book = { id, title, level, words: countWords(text), progress: 0, pos: { p: 0, f: 0 }, added: Date.now(), ...extra };
+  books.unshift(book);
+  if (!saveBooks()) { books.shift(); store.remove('text.' + id); return null; }
+  return book;
+}
+
+function seed() {
+  if (store.get('seeded', false) || books.length) return;
+  if (!addBook('A Letter in a Bottle', 'A1–A2', DEMO)) {
+    // localStorage недоступен: работаем в памяти до перезагрузки
+    memoryTexts.demo = DEMO;
+    books = [{ id: 'demo', title: 'A Letter in a Bottle', level: 'A1–A2', words: countWords(DEMO), progress: 0, pos: { p: 0, f: 0 } }];
+    return;
+  }
+  store.set('seeded', true);
+}
+
+/* ---------- Вкладки ---------- */
+function showTab(name) {
+  if (settings.tab === 'reader') savePosition();
+  closeSheet();
+  closeTextPop();
+  setDrawer(false);
+  settings.tab = name;
+  saveSettings();
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  if (name === 'library') renderLibrary();
+  if (name === 'reader') openReader();
+  if (name === 'dict') renderDictionary();
+}
+
+/* ---------- Библиотека ---------- */
+const COVERS = ['#7a4b3a', '#355c5a', '#4a4f80', '#6d3f5b', '#5b6436', '#2f5578'];
+
+let libQuery = '', libTag = null;
+const searchTexts = new Map();
+
+// Совпадение в тексте ищем с начала слова: «cat» не найдёт «education»
+function findInText(book, pattern) {
+  if (!searchTexts.has(book.id)) searchTexts.set(book.id, getText(book.id).replace(/\s+/g, ' ').replace(/’/g, "'"));
+  const text = searchTexts.get(book.id);
+  const match = pattern.exec(text);
+  if (!match) return null;
+  const at = match.index + match[1].length, length = match[0].length - match[1].length;
+  const from = Math.max(0, at - 40), to = Math.min(text.length, at + length + 50);
+  return [(from ? '…' : '') + text.slice(from, at), text.slice(at, at + length), text.slice(at + length, to) + (to < text.length ? '…' : '')];
+}
+
+function searchBooks() {
+  const query = libQuery.trim().replace(/\s+/g, ' ').replace(/’/g, "'").toLowerCase();
+  const pool = books.filter(b => !libTag || b.level === libTag);
+  if (!query) return pool.map(book => ({ book }));
+  const pattern = query.length >= 3
+    ? new RegExp('(^|[^\\p{L}])' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu') : null;
+  const inMeta = [], inText = [];
+  for (const book of pool) {
+    if (`${book.title} ${book.level || ''} ${book.author || ''}`.toLowerCase().includes(query)) inMeta.push({ book });
+    else {
+      const snippet = pattern && findInText(book, pattern);
+      if (snippet) inText.push({ book, snippet });
+    }
+  }
+  return [...inMeta, ...inText];
+}
+
+function renderTags() {
+  const tags = [...new Set(books.map(b => b.level).filter(Boolean))];
+  if (!tags.includes(libTag)) libTag = null;
+  const chip = tag => el('button', { class: libTag === tag ? 'on' : '', onclick: () => { libTag = tag; renderLibrary(); } }, tag || 'Все');
+  $('lib-tags').hidden = !tags.length;
+  $('lib-tags').replaceChildren(...(tags.length ? [chip(null), ...tags.map(chip)] : []));
+}
+
+function resetSearch() {
+  libQuery = '';
+  libTag = null;
+  $('lib-search').value = '';
+  renderLibrary();
+}
+
+function renderLibrary() {
+  renderTags();
+  $('lib-clear').hidden = !libQuery;
+  const box = $('books');
+  box.textContent = '';
+  if (!books.length) {
+    box.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon('book')), 'Здесь пока пусто. Добавьте первую книгу.'));
+    return;
+  }
+  const found = searchBooks();
+  if (!found.length) {
+    box.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon('search')), 'В библиотеке ничего не найдено.', el('br'),
+      el('button', { class: 'btn', onclick: resetSearch }, 'Сбросить'), ' ',
+      el('button', { class: 'btn', onclick: () => openOnline(libQuery.trim()) }, 'Искать онлайн')));
+    return;
+  }
+  for (const { book, snippet } of found) {
+    const hue = [...book.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COVERS.length;
+    const fill = el('i');
+    fill.style.width = book.progress + '%';
+    const cover = el('div', { class: 'cover' }, [...book.title][0].toUpperCase());
+    cover.style.setProperty('--c', COVERS[hue]);
+    const card = el('div', { class: 'book', tabIndex: 0, role: 'button', onclick: () => openBook(book.id),
+        onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) openBook(book.id); } },
+      cover,
+      el('div', { class: 'book-info' },
+        el('h3', {}, book.title),
+        book.author && el('div', { class: 'author' }, book.author),
+        el('div', { class: 'meta' },
+          book.level && el('span', { class: 'tag' }, book.level),
+          el('span', {}, book.words.toLocaleString('ru-RU') + ' слов')),
+        book.mark && el('button', { class: 'btn primary', onclick: e => { e.stopPropagation(); continueFromMark(book.id); } }, icon('mark'), ' Продолжить с закладки'),
+        snippet && el('div', { class: 'snippet', lang: 'en' }, snippet[0], el('mark', {}, snippet[1]), snippet[2]),
+        el('div', { class: 'progress' }, el('div', { class: 'bar' }, fill), el('span', {}, 'прочитано ' + book.progress + '%'))),
+      el('button', { class: 'icon-btn ghost', 'aria-label': 'Удалить книгу', onclick: e => { e.stopPropagation(); deleteBook(book); } }, icon('trash')));
+    box.append(card);
+  }
+}
+
+function deleteBook(book) {
+  if (!confirm(`Удалить книгу «${book.title}»? Слова в словаре останутся.`)) return;
+  books = books.filter(b => b.id !== book.id);
+  store.remove('text.' + book.id);
+  searchTexts.delete(book.id);
+  saveBooks();
+  if (settings.lastBook === book.id) { settings.lastBook = null; saveSettings(); }
+  if (renderedId === book.id) renderedId = null;
+  renderLibrary();
+}
+
+function openBook(id) {
+  settings.lastBook = id;
+  showTab('reader');
+}
+
+/* ---------- Читалка ---------- */
+let renderedId = null;
+let restoring = false;
+const scroller = $('reader-scroll');
+// Высота стеклянной шапки: на столько текст уходит под неё
+function syncHead(view) {
+  const height = view.querySelector('.chrome').offsetHeight;
+  if (height) view.style.setProperty('--head-h', height + 'px');
+  return height;
+}
+const headObserver = new ResizeObserver(entries => entries.forEach(e => syncHead(e.target.parentElement)));
+document.querySelectorAll('.chrome').forEach(node => headObserver.observe(node));
+const currentBook = () => books.find(b => b.id === settings.lastBook);
+
+function openReader() {
+  const book = currentBook();
+  const article = $('text');
+  $('font-minus').hidden = $('font-plus').hidden = $('text-btn').hidden = $('tap-mode').hidden = !book;
+  if (!book) $('to-mark').hidden = true;
+  markTapMode();
+  if (!book) {
+    renderedId = null;
+    $('reader-title').textContent = 'Читалка';
+    $('reader-bar').style.width = '0';
+    article.textContent = '';
+    article.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon('book')), 'Книга не выбрана.', el('br'),
+      el('button', { class: 'btn', onclick: () => showTab('library') }, 'Открыть библиотеку')));
+    return;
+  }
+  $('reader-title').textContent = book.title;
+  if (renderedId !== book.id) renderText(book);
+  highlight();
+  drawBookmark();
+  restorePosition(book);
+}
+
+// Слова делаются кликабельными только рядом с экраном, поэтому романы открываются быстро
+let wrapObserver = null;
+
+function wrapParagraph(p) {
+  const text = p.textContent;
+  p.textContent = '';
+  // split с захватывающей группой: нечётные элементы — слова, чётные — всё остальное
+  text.split(WORD_RE).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) {
+      const span = document.createElement('span');
+      span.className = 'w';
+      span.textContent = part;
+      p.append(span);
+    } else p.append(part);
+  });
+  highlight(p);
+  drawBookmark();
+}
+
+function renderText(book) {
+  wrapObserver?.disconnect();
+  wrapObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      wrapObserver.unobserve(entry.target);
+      wrapParagraph(entry.target);
+    }
+  }, { root: scroller, rootMargin: '1500px 0px' });
+  const fragment = document.createDocumentFragment();
+  fragment.append(el('h2', {}, book.title));
+  const list = paragraphs(getText(book.id)).map(text => el('p', {}, text));
+  fragment.append(...list);
+  $('text').replaceChildren(fragment);
+  list.forEach(p => wrapObserver.observe(p));
+  $('text').lang = isRu(getText(book.id).slice(0, 2000)) ? 'ru' : 'en';
+  renderedId = book.id;
+}
+
+function highlight(root = $('text')) {
+  for (const span of root.querySelectorAll('.w')) {
+    const key = findEntry(span.textContent);
+    span.classList.toggle('learning', !!key && words[key].status !== 'known');
+    span.classList.toggle('known', !!key && words[key].status === 'known');
+  }
+}
+
+// Позиция = абзац + доля внутри него, поэтому не сбивается при смене шрифта или повороте экрана
+function getAnchor() {
+  const list = $('text').querySelectorAll('p');
+  const top = scroller.scrollTop + syncHead($('view-reader'));
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (p.offsetTop + p.offsetHeight > top) return { p: i, f: (top - p.offsetTop) / p.offsetHeight };
+  }
+  return { p: 0, f: 0 };
+}
+
+function applyAnchor(pos) {
+  const inset = syncHead($('view-reader'));
+  const p = $('text').querySelectorAll('p')[pos.p];
+  scroller.scrollTop = !p || (pos.p === 0 && pos.f <= 0) ? 0 : p.offsetTop + pos.f * p.offsetHeight - inset;
+}
+
+function scrollPercent() {
+  const max = scroller.scrollHeight - scroller.clientHeight;
+  return max <= 4 ? 100 : Math.min(100, Math.max(0, Math.round(scroller.scrollTop / max * 100)));
+}
+
+function restorePosition(book) {
+  restoring = true;
+  requestAnimationFrame(() => {
+    applyAnchor(book.pos);
+    $('reader-bar').style.width = scrollPercent() + '%';
+    requestAnimationFrame(() => {
+      restoring = false;
+      if (jumpRequested) { jumpRequested = false; jumpToMark(); }
+      savePosition();
+    });
+  });
+}
+
+function savePosition() {
+  const book = currentBook();
+  if (!book || restoring || renderedId !== book.id || !scroller.clientHeight) return;
+  book.pos = getAnchor();
+  book.progress = scrollPercent();
+  saveBooks();
+}
+
+let scrollTimer;
+scroller.addEventListener('scroll', () => {
+  if (!currentBook()) return;
+  $('reader-bar').style.width = scrollPercent() + '%';
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(savePosition, 200);
+}, { passive: true });
+window.addEventListener('pagehide', () => settings && savePosition());
+document.addEventListener('visibilitychange', () => { if (document.hidden && settings) savePosition(); });
+
+/* ---------- Настройки текста ---------- */
+const TEXT_OPTIONS = { fontFamily: ['serif', 'sans', 'script'], lineHeight: [1.55, 1.75, 1.95], textAlign: ['left', 'justify'] };
+
+// Переносит настройки из settings на страницу и отмечает выбранные кнопки
+function applyTextSettings() {
+  // Неизвестное или повреждённое значение заменяем стандартным
+  if (!TEXT_OPTIONS.fontFamily.includes(settings.fontFamily)) settings.fontFamily = 'serif';
+  if (!TEXT_OPTIONS.lineHeight.includes(settings.lineHeight)) settings.lineHeight = 1.75;
+  if (!TEXT_OPTIONS.textAlign.includes(settings.textAlign)) settings.textAlign = 'left';
+  const style = document.documentElement.style;
+  style.setProperty('--reading-size', settings.font + 'px');
+  style.setProperty('--reading-font', `var(--${settings.fontFamily})`);
+  // Курсиву нужно больше воздуха; «Компактный» оставляем как выбрал пользователь
+  const script = settings.fontFamily === 'script';
+  const extraLine = script && settings.lineHeight > 1.55 ? .15 : 0;
+  style.setProperty('--reading-line', (settings.lineHeight + extraLine).toFixed(2));
+  $('text').classList.toggle('script', script);
+  style.setProperty('--reading-align', settings.textAlign);
+  $('text').classList.toggle('justify', settings.textAlign === 'justify');
+  document.querySelectorAll('#text-pop .segment').forEach(group => group.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.value === String(settings[group.dataset.setting]);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  }));
+}
+
+// Любое изменение вида текста сохраняет место чтения
+function changeText(patch) {
+  // Пока позиция восстанавливается, её применит restorePosition
+  const anchor = restoring ? null : getAnchor();
+  Object.assign(settings, patch);
+  applyTextSettings();
+  if (anchor) applyAnchor(anchor);
+  saveSettings();
+  savePosition();
+}
+
+const setFont = delta => changeText({ font: Math.min(30, Math.max(15, settings.font + delta)) });
+
+const textPop = $('text-pop');
+function setTextPop(open) {
+  textPop.hidden = !open;
+  $('text-btn').setAttribute('aria-expanded', open);
+}
+const closeTextPop = () => setTextPop(false);
+$('text-btn').addEventListener('click', () => setTextPop(textPop.hidden));
+textPop.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const key = button.parentNode.dataset.setting;
+  const value = button.dataset.value;
+  changeText({ [key]: key === 'lineHeight' ? Number(value) : value });
+});
+const outsideTextPop = target => !textPop.hidden && !textPop.contains(target)
+  && !target.closest('#text-btn, #font-minus, #font-plus');
+// Касание текста при открытом поповере только закрывает его: слово и предложение не выбираются
+document.addEventListener('pointerdown', e => {
+  if (outsideTextPop(e.target) && $('text').contains(e.target)) { cancelPress(); e.stopPropagation(); }
+}, true);
+document.addEventListener('click', e => {
+  if (!outsideTextPop(e.target)) return;
+  closeTextPop();
+  if ($('text').contains(e.target)) e.stopPropagation();
+}, true);
+
+// Долгое нажатие на слово открывает разбор всего предложения
+let pressTimer, pressed = null, longPressed = false, ignoreClickUntil = 0, pressX = 0, pressY = 0;
+function cancelPress() {
+  clearTimeout(pressTimer);
+  pressed?.classList.remove('pressed');
+  pressed = null;
+}
+$('text').addEventListener('pointerdown', e => {
+  cancelPress();
+  longPressed = false;
+  const span = e.target.closest('.w');
+  if (!span || e.button !== 0) return;
+  pressed = span; pressX = e.clientX; pressY = e.clientY;
+  span.classList.add('pressed');
+  pressTimer = setTimeout(() => {
+    longPressed = true;
+    cancelPress();
+    navigator.vibrate?.(20);
+    selectSentence(span);
+  }, 450);
+});
+$('text').addEventListener('pointermove', e => { if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 10) cancelPress(); });
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
+  cancelPress();
+  if (longPressed) { longPressed = false; ignoreClickUntil = Date.now() + 400; }
+});
+// Отпускание пальца после долгого нажатия не должно сразу закрыть шторку
+document.addEventListener('click', e => { if (Date.now() < ignoreClickUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+scroller.addEventListener('scroll', cancelPress, { passive: true });
+$('text').addEventListener('contextmenu', e => e.preventDefault());
+
+$('text').addEventListener('click', e => {
+  const span = e.target.closest('.w');
+  if (!span || String(getSelection()).length) return;
+  if (settings.tapMode === 'sentence') selectSentence(span);
+  else openSheet(span.textContent, span);
+});
+
+const clearSentence = () => document.querySelectorAll('.w.in-sentence').forEach(n => n.classList.remove('in-sentence'));
+
+// Подсвечивает все слова предложения и открывает его разбор
+function selectSentence(span) {
+  const sentence = sentenceOfSpan(span, 2000);
+  openSentence(sentence);
+  const whole = span.parentNode.textContent;
+  let offset = 0, from = -1;
+  const spans = [];
+  for (let node = span.parentNode.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === 1) spans.push([node, offset]);
+    if (node === span) from = whole.lastIndexOf(sentence, offset);
+    offset += node.textContent.length;
+  }
+  if (from < 0) return;
+  for (const [node, at] of spans) if (at >= from && at < from + sentence.length) node.classList.add('in-sentence');
+  if (current) { current.anchor = span; current.mark = markFor(span); updateMarkButton(); }
+}
+
+function markTapMode() {
+  document.querySelectorAll('#tap-mode button').forEach(b => b.classList.toggle('on', b.dataset.tap === settings.tapMode));
+}
+$('tap-mode').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  settings.tapMode = button.dataset.tap;
+  saveSettings();
+  markTapMode();
+  toast(settings.tapMode === 'sentence' ? 'Нажмите на любое предложение' : 'Нажмите на слово');
+});
+
+/* ---------- Закладка ---------- */
+let jumpRequested = false;
+const readerParagraphs = () => $('text').querySelectorAll('p');
+
+// Где на странице стоит выбранное слово или предложение
+function markFor(span) {
+  const p = span.parentNode;
+  const all = [...p.querySelectorAll('.w')];
+  const sentence = [...p.querySelectorAll('.w.in-sentence')];
+  const chosen = sentence.length ? sentence : [span];
+  return { p: [...readerParagraphs()].indexOf(p), i: all.indexOf(chosen[0]), n: chosen.length };
+}
+const sameMark = (a, b) => !!a && a.p === b.p && a.i === b.i && a.n === b.n;
+
+function markedSpans() {
+  const mark = currentBook()?.mark;
+  const p = mark && readerParagraphs()[mark.p];
+  return p ? [...p.querySelectorAll('.w')].slice(mark.i, mark.i + mark.n) : [];
+}
+
+function drawBookmark() {
+  $('text').querySelectorAll('.w.bookmark').forEach(n => n.classList.remove('bookmark', 'first'));
+  markedSpans().forEach((n, i) => n.classList.add('bookmark', ...(i ? [] : ['first'])));
+  $('to-mark').hidden = !currentBook()?.mark;
+}
+
+function jumpToMark() {
+  const mark = currentBook()?.mark;
+  const p = mark && readerParagraphs()[mark.p];
+  if (!p) return;
+  if (!p.querySelector('.w')) { wrapObserver?.unobserve(p); wrapParagraph(p); }
+  const spans = markedSpans();
+  if (!spans.length) return;
+  scroller.scrollTop = Math.max(0, spans[0].offsetTop - scroller.clientHeight / 3);
+  spans.forEach(n => { n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); });
+}
+
+function continueFromMark(id) {
+  jumpRequested = true;
+  openBook(id);
+}
+
+function updateMarkButton() {
+  const button = $('s-mark');
+  const span = current?.anchor;
+  button.hidden = !span;
+  if (span) button.replaceChildren(icon('mark'), sameMark(currentBook()?.mark, current.mark) ? ' Убрать' : ' Закладка');
+}
+
+$('s-mark').addEventListener('click', () => {
+  const book = currentBook();
+  if (!book || !current?.anchor) return;
+  const remove = sameMark(book.mark, current.mark);
+  if (remove) delete book.mark;
+  else book.mark = current.mark;
+  saveBooks();
+  drawBookmark();
+  closeSheet();
+  toast(remove ? 'Закладка убрана' : 'Закладка поставлена');
+});
+$('to-mark').addEventListener('click', jumpToMark);
+
+/* ---------- Озвучка ---------- */
+let voices = [];
+if ('speechSynthesis' in window) {
+  const loadVoices = () => { voices = speechSynthesis.getVoices(); };
+  loadVoices();
+  speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return toast('Этот браузер не поддерживает озвучку');
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const lang = v => v.lang.replace('_', '-');
+  const main = isRu(text) ? 'ru-RU' : 'en-US';
+  const voice = voices.find(v => lang(v) === main && v.localService) || voices.find(v => lang(v) === main)
+    || voices.find(v => lang(v).startsWith(main.slice(0, 2)));
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : main;
+  u.rate = .9;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Перевод и определения ---------- */
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+function remember(kind, word, data) {
+  cache[kind + ':' + word] = data;
+  const keys = Object.keys(cache);
+  keys.slice(0, Math.max(0, keys.length - 300)).forEach(k => delete cache[k]);
+  store.set('cache', cache);
+}
+
+// Google Переводчик: перевод фразы и словарь всех значений слова (бесплатный адрес без ключа)
+async function google(text, ru, dictionary) {
+  const data = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&dt=t' + (dictionary ? '&dt=bd' : '')
+    + '&sl=' + (ru ? 'ru&tl=en' : 'en&tl=ru') + '&q=' + encodeURIComponent(text));
+  const translated = (data?.[0] || []).map(part => part?.[0] || '').join('').trim();
+  if (!(ru ? /[a-z]/i : /[а-яё]/i).test(translated)) throw new Error('api');
+  return { text: translated, groups: (data[1] || []).map(g => ({ pos: g[0] || '', terms: (g[1] || []).slice(0, 8) })) };
+}
+
+// Все значения слова: { main, groups: [{ pos, terms }] }
+async function getWordInfo(word) {
+  if (cache['g:' + word]) return cache['g:' + word];
+  try {
+    const result = await google(word, isRu(word), true);
+    const info = { main: result.text.toLowerCase(), groups: result.groups };
+    remember('g', word, info);
+    return info;
+  } catch {
+    // Google недоступен: берём запасной переводчик (в кэш значений не пишем)
+    const list = await getMemoryTranslation(word);
+    return { main: list[0] || '', groups: list.length > 1 ? [{ pos: '', terms: list.slice(1) }] : [] };
+  }
+}
+
+const allTerms = info => [...new Set([info.main, ...info.groups.flatMap(g => g.terms)].filter(Boolean))];
+const getTranslation = async word => allTerms(await getWordInfo(word));
+
+async function getMemoryTranslation(word) {
+  if (cache['t:' + word]) return cache['t:' + word];
+  const data = await fetchJson('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(word) + '&langpair=' + (isRu(word) ? 'ru|en' : 'en|ru'));
+  const main = data?.responseData?.translatedText || '';
+  if (!data || Number(data.responseStatus) !== 200 || /MYMEMORY WARNING/i.test(main)) {
+    throw new Error(data?.quotaFinished || /MYMEMORY WARNING/i.test(main) || Number(data?.responseStatus) === 429 ? 'quota' : 'api');
+  }
+  const exact = (data.matches || [])
+    .filter(m => normalize(String(m.segment || '').trim().replace(/[.!?,:;]+$/, '')) === word)
+    .sort((a, b) => (b.match - a.match) || (Number(b.quality || 0) - Number(a.quality || 0)))
+    .map(m => m.translation);
+  const list = [];
+  for (const raw of [main, ...exact]) {
+    const value = String(raw || '').replace(/<[^>]*>/g, '').trim().replace(/^["«(\-–\s]+|["»).,;:!?\s]+$/g, '').toLowerCase();
+    // Отсеиваем ответы без кириллицы и целые предложения из памяти переводов
+    if ((isRu(word) ? /[a-z]/ : /[а-яё]/).test(value) && value.length <= 60 && !list.includes(value)) list.push(value);
+  }
+  const result = list.slice(0, 4);
+  if (result.length) remember('t', word, result);
+  return result;
+}
+
+/* ---------- Перевод по контексту ---------- */
+const plainRu = text => text.toLowerCase().replace(/ё/g, 'е');
+
+// Какое из значений слова встречается в переводе (с учётом падежных окончаний)
+function findSense(translated, terms) {
+  const tokens = plainRu(translated).match(/[а-я]+(?:-[а-я]+)*/g) || [];
+  let best = null;
+  for (const term of terms) {
+    const t = plainRu(term);
+    if (t.includes(' ')) continue;
+    const need = t.length <= 4 ? Math.max(2, t.length - 1) : Math.max(4, t.length - 3);
+    for (const token of tokens) {
+      let same = 0;
+      while (same < t.length && t[same] === token[same]) same++;
+      if (same < need || token.length > t.length + 3 || t.length - same > 3 || token.length - same > 3) continue;
+      const score = same / Math.max(t.length, token.length);
+      if (!best || score > best.score) best = { term, form: token, score };
+    }
+  }
+  return best;
+}
+
+// Возвращает { term: начальная форма, form: как стоит в переводе предложения } или null
+async function contextSense(word, sentence, info) {
+  if (!sentence || isRu(word)) return null;
+  const key = word + '|' + sentence;
+  if (cache['c:' + key]) return cache['c:' + key];
+  const terms = allTerms(info);
+  let result = null;
+  // 1) Помечаем слово скобками и смотрим, что оказалось в скобках после перевода
+  const match = [...sentence.matchAll(WORD_RE)].find(m => normalize(m[0]) === word || dictKey(m[0]) === word);
+  if (match) {
+    try {
+      const marked = sentence.slice(0, match.index) + '[' + match[0] + ']' + sentence.slice(match.index + match[0].length);
+      const inside = /\[([^\]]+)\]/.exec((await google(marked, false)).text)?.[1].trim().toLowerCase();
+      if (inside && /[а-яё]/.test(inside) && inside.split(/\s+/).length <= 4) {
+        const sense = findSense(inside, terms);
+        result = { term: sense ? sense.term : inside, form: inside };
+      }
+    } catch {}
+  }
+  // 2) Иначе ищем одно из значений в обычном переводе предложения
+  if (!result) {
+    const sense = findSense(await getSentenceTranslation(sentence), terms);
+    if (sense) result = { term: sense.term, form: sense.form };
+  }
+  if (result) remember('c', key, result);
+  return result;
+}
+
+const pendingSentences = new Map();
+// MyMemory принимает не более 500 байт за запрос, поэтому длинное делим по словам
+function chunks(text) {
+  const result = [''];
+  for (const word of text.split(' ')) {
+    const last = result[result.length - 1];
+    const next = last ? last + ' ' + word : word;
+    if (last && new TextEncoder().encode(next).length > 480) result.push(word);
+    else result[result.length - 1] = next;
+  }
+  return result;
+}
+
+async function translatePart(query, ru) {
+  try { return (await google(query, ru)).text; } catch {}
+  const data = await fetchJson('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(query) + '&langpair=' + (ru ? 'ru|en' : 'en|ru'));
+  const text = String(data?.responseData?.translatedText || '').trim();
+  if (data?.quotaFinished || /MYMEMORY WARNING/i.test(text) || Number(data?.responseStatus) === 429) throw new Error('quota');
+  if (Number(data?.responseStatus) !== 200 || !(ru ? /[a-z]/i : /[а-яё]/i).test(text)) throw new Error('api');
+  return text;
+}
+
+function getSentenceTranslation(sentence) {
+  if (cache['s:' + sentence]) return Promise.resolve(cache['s:' + sentence]);
+  if (!pendingSentences.has(sentence)) {
+    const request = (async () => {
+      const parts = [];
+      for (const part of chunks(sentence)) parts.push(await translatePart(part, isRu(sentence)));
+      const text = parts.join(' ');
+      remember('s', sentence, text);
+      return text;
+    })().finally(() => pendingSentences.delete(sentence));
+    pendingSentences.set(sentence, request);
+  }
+  return pendingSentences.get(sentence);
+}
+
+// Возможные начальные формы: словарь не всегда знает walked, stories и т. п.
+function baseForms(word) {
+  const forms = [word];
+  const add = (re, ...endings) => {
+    if (!re.test(word)) return;
+    const stem = word.replace(re, '');
+    if (stem.length > 1) endings.forEach(e => forms.push(stem + e));
+  };
+  add(/n't$/, '');
+  add(/'(s|re|ve|ll|d|m)$/, '');
+  add(/ies$/, 'y');
+  add(/ied$/, 'y');
+  if (/([bdgklmnprt])\1(ed|ing|er|est)$/.test(word)) forms.push(word.replace(/.(ed|ing|er|est)$/, ''));
+  add(/ing$/, '', 'e');
+  add(/ed$/, 'e', '');
+  add(/es$/, 'e', '');
+  if (!/ss$/.test(word)) add(/s$/, '');
+  return [...new Set(forms)].slice(0, 5);
+}
+
+async function getDefinition(word) {
+  if (isRu(word)) return null; // толковый словарь только английский
+  if (cache['d:' + word] !== undefined) return cache['d:' + word];
+  for (const form of baseForms(word)) {
+    const data = await fetchJson('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(form));
+    if (!Array.isArray(data) || !data.length) continue;
+    const phonetics = data.flatMap(entry => [entry.phonetic, ...(entry.phonetics || []).map(p => p.text)]);
+    const meanings = data.flatMap(entry => entry.meanings || []);
+    const result = {
+      base: form,
+      ipa: phonetics.find(Boolean) || '',
+      definitions: meanings.slice(0, 3).map(m => ({ pos: m.partOfSpeech, text: m.definitions?.[0]?.definition })).filter(d => d.text),
+      examples: [...new Set(meanings.flatMap(m => (m.definitions || []).map(d => d.example)).filter(Boolean))].slice(0, 2)
+    };
+    remember('d', word, result);
+    return result;
+  }
+  remember('d', word, null);
+  return null;
+}
+
+/* ---------- Грамматика: правила к словам и предложениям (работает без интернета) ---------- */
+const set = s => new Set(s.split(' '));
+const card = (tag, title, ...lines) => ({ tag, title, lines });
+
+// начальная форма, Past Simple, Past Participle
+const IRREGULAR = ('be:was/were:been,become:became:become,begin:began:begun,bite:bit:bitten,blow:blew:blown,break:broke:broken,bring:brought:brought,' +
+  'build:built:built,buy:bought:bought,catch:caught:caught,choose:chose:chosen,come:came:come,cost:cost:cost,cut:cut:cut,do:did:done,draw:drew:drawn,' +
+  'drink:drank:drunk,drive:drove:driven,eat:ate:eaten,fall:fell:fallen,feel:felt:felt,fight:fought:fought,find:found:found,fly:flew:flown,' +
+  'forget:forgot:forgotten,get:got:got/gotten,give:gave:given,go:went:gone,grow:grew:grown,have:had:had,hear:heard:heard,hide:hid:hidden,' +
+  'hit:hit:hit,hold:held:held,hurt:hurt:hurt,keep:kept:kept,know:knew:known,lay:laid:laid,lead:led:led,leave:left:left,lend:lent:lent,let:let:let,' +
+  'lie:lay:lain,lose:lost:lost,make:made:made,mean:meant:meant,meet:met:met,pay:paid:paid,put:put:put,read:read:read,ride:rode:ridden,' +
+  'ring:rang:rung,rise:rose:risen,run:ran:run,say:said:said,see:saw:seen,sell:sold:sold,send:sent:sent,set:set:set,shake:shook:shaken,' +
+  'shine:shone:shone,shoot:shot:shot,show:showed:shown,shut:shut:shut,sing:sang:sung,sit:sat:sat,sleep:slept:slept,speak:spoke:spoken,' +
+  'spend:spent:spent,stand:stood:stood,steal:stole:stolen,swim:swam:swum,take:took:taken,teach:taught:taught,tear:tore:torn,tell:told:told,' +
+  'think:thought:thought,throw:threw:thrown,understand:understood:understood,wake:woke:woken,wear:wore:worn,win:won:won,write:wrote:written')
+  .split(',').map(row => row.split(':'));
+const verbForms = v => `Три формы: ${v[0]} — ${v[1]} — ${v[2]}.`;
+const irregularByBase = new Map(IRREGULAR.map(v => [v[0], v]));
+const irregularByForm = new Map();
+for (const v of IRREGULAR) for (const form of (v[1] + '/' + v[2]).split('/')) if (form !== v[0] && !irregularByForm.has(form)) irregularByForm.set(form, v);
+
+const PLURALS = { men: 'man', women: 'woman', children: 'child', people: 'person', feet: 'foot', teeth: 'tooth', mice: 'mouse', geese: 'goose',
+  wives: 'wife', knives: 'knife', lives: 'life', leaves: 'leaf', wolves: 'wolf', shelves: 'shelf', halves: 'half', thieves: 'thief', loaves: 'loaf' };
+const COMPARE = { better: ['good / well', 'сравнительная'], best: ['good / well', 'превосходная'], worse: ['bad', 'сравнительная'], worst: ['bad', 'превосходная'],
+  more: ['much / many', 'сравнительная'], most: ['much / many', 'превосходная'], less: ['little', 'сравнительная'], least: ['little', 'превосходная'],
+  further: ['far', 'сравнительная'], farther: ['far', 'сравнительная'] };
+
+const PRONOUN_ROWS = [['I', 'me', 'my', 'mine', 'myself'], ['you', 'you', 'your', 'yours', 'yourself'], ['he', 'him', 'his', 'his', 'himself'],
+  ['she', 'her', 'her', 'hers', 'herself'], ['it', 'it', 'its', '—', 'itself'], ['we', 'us', 'our', 'ours', 'ourselves'], ['they', 'them', 'their', 'theirs', 'themselves']];
+const MODALS = { can: 'умение или возможность: «могу, умею»', could: 'прошедшее от can или вежливая просьба', may: 'разрешение или вероятность',
+  might: 'небольшая вероятность: «возможно»', must: 'сильная обязанность: «должен»', should: 'совет: «следует»', would: 'условие «бы» или вежливая просьба',
+  will: 'будущее время', shall: 'предложение помощи (Shall I…?) или формальное будущее' };
+const PREPS = { in: 'внутри; с месяцами, годами и странами', on: 'на поверхности; с днями и датами', at: 'в точке; с временем на часах', to: 'направление «к, в»; перед глаголом — частица инфинитива',
+  of: 'принадлежность, часть целого (часто родительный падеж)', for: '«для» или срок: for two weeks', with: '«с» или инструмент', from: '«из, от»', by: '«возле», «к сроку» или кем сделано',
+  about: '«о, об» или «примерно»', into: 'движение внутрь', near: '«около»', before: '«до, перед»', after: '«после»', under: '«под»', over: '«над, через»', between: '«между»',
+  without: '«без»', through: '«сквозь, через»', during: '«во время»', until: '«до (какого-то момента)»', since: '«с (какого-то момента)»', behind: '«позади»', around: '«вокруг»' };
+const CONJ = set('and but or because if when while so although though than as whether unless');
+const INTERJ = set('oh hello hi wow hey yes no oops ah');
+const DETERMINERS = { this: 'этот (близко, один). Множественное — these.', these: 'эти (близко). Единственное — this.', that: 'тот (далеко, один); ещё «что, который». Множественное — those.',
+  those: 'те (далеко). Единственное — that.', some: '«несколько, немного» — в утверждениях и в предложении угощения.', any: '«какой-нибудь, никакой» — в вопросах и отрицаниях.',
+  much: '«много» с неисчисляемыми: much water.', many: '«много» с исчисляемыми: many books.', every: '«каждый» + существительное в единственном числе.', each: '«каждый по отдельности» + единственное число.',
+  no: '«никакой, нет»: второе отрицание в предложении не нужно.' };
+const SUBJECT3 = set('he she it this that everyone everybody someone somebody nobody everything nothing');
+const PLURAL_SUBJECT = set('i you we they');
+const BE = set('am is are was were be been being');
+const HAVE = set('have has had');
+const BEFORE_NOUN = set('a an the my your his her its our their some any many few two three four five six seven eight nine ten these those several no');
+// Слова, у которых окончание — часть самого слова
+const PLAIN = set('this is was has does his its as us yes always sometimes perhaps news bus gas glass class dress less across towards thing king ring sing bring spring ' +
+  'morning evening during something anything nothing everything red bed need feed seed speed hundred sacred naked wicked her never ever over under after water sister brother ' +
+  'mother father paper letter summer winter dinner corner river number finger flower tower together other whether either neither rather answer offer enter open ' +
+  'best rest test nest west guest forest interest honest request modest contest only early family fly reply supply july italy belly holly ugly ceiling ' +
+  'darling sibling pudding building wedding feeling meaning');
+
+function regularBase(word, ending) {
+  const stem = word.slice(0, -ending.length);
+  if (stem.endsWith('i')) return stem.slice(0, -1) + 'y';
+  if (/([bdgkmnprt])\1$/.test(stem) && !/^(add|odd|egg)$/.test(stem)) return stem.slice(0, -1);
+  if (/(ll|ss|ff|zz|w|x|y)$/.test(stem)) return stem;
+  if (/(v|c|z|u|dg|rs|[^aeiou]l|ang|as|os|us|at|ir|ur|or)$/.test(stem) && !/(eat|oat|visit|ur[nl]|or[km]|[^aeiou]or)$/.test(stem)) return stem + 'e';
+  if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(stem)) return stem + 'e';
+  if (/(id|ud|ad|od|bin|agin|rmin|vit|cit|plet|par|pir|quir|sur|tur)$/.test(stem) && !/([aeo]ad|[aeo]id|oud|ood)$/.test(stem)) return stem + 'e';
+  if (/(id|ud|ad|od|bin|agin|rmin|vit|cit|plet|par|pir|quir|sur|tur)$/.test(stem) && !/([aeo]ad|[aeo]id|oud|ood)$/.test(stem)) return stem + 'e';
+  if (/(id|ud|ad|od|bin|agin|rmin|vit|cit|plet|par|pir|quir|sur|tur)$/.test(stem) && !/([aeo]ad|[aeo]id|oud|ood)$/.test(stem)) return stem + 'e';
+  return stem;
+}
+function doubling(base, stem) {
+  if (/ie$/.test(base)) return `ie меняется на y: ${base} → ${stem}.`;
+  if (stem === base + base.slice(-1)) return `Короткий ударный слог «гласная + согласная»: согласная удваивается (${base} → ${stem}-).`;
+  if (base.endsWith('e') && stem === base.slice(0, -1)) return `Немая -e на конце убирается (${base} → ${stem}-).`;
+  if (/[^aeiou]y$/.test(base) && stem === base.slice(0, -1) + 'i') return `После согласной y меняется на i (${base} → ${stem}-).`;
+  return 'Окончание просто добавляется к начальной форме.';
+}
+
+function sRule(base, word) {
+  if (word === base + 'es' && /(s|x|z|ch|sh|o)$/.test(base)) return `После -s, -x, -z, -ch, -sh, -o добавляется -es: ${base} → ${word}.`;
+  if (word.endsWith('ies') && base.endsWith('y')) return `Согласная + y: y → i и добавляется -es: ${base} → ${word}.`;
+  return `Просто добавляется -s: ${base} → ${word}.`;
+}
+const verbS = (base, word) => card('глагол, -s', `Глагол с -s: ${word}`,
+  'Почему: Present Simple (обычное, повторяющееся действие), а подлежащее — he, she, it или один человек/предмет.',
+  'Как образуется: ' + sRule(base, word),
+  `В вопросе и отрицании -s уходит к does: She ${word} → Does she ${base}? She doesn't ${base}.`);
+const nounS = (base, word) => card('мн. число', `Множественное число: ${word}`,
+  `Почему: предметов больше одного. Начальная форма — ${base}.`,
+  'Как образуется: ' + sRule(base, word),
+  `Неопределённый артикль a/an с множественным числом не ставится: a ${base} → ${word}.`);
+
+// Слова предложения до нужного слова (в нижнем регистре), в пределах той же части до запятой
+function around(token, sentence) {
+  const all = [...(sentence || '').matchAll(WORD_RE)];
+  let i = all.findIndex(m => normalize(m[0]) === token);
+  if (i < 0) return { before: [], original: token, first: true, next: '' };
+  const before = [];
+  for (let j = i - 1; j >= 0 && before.length < 3; j--) {
+    if (/[.!?,;:"“”]/.test(sentence.slice(all[j].index + all[j][0].length, all[j + 1].index))) break;
+    before.push(normalize(all[j][0]));
+  }
+  const first = i === 0 || /[.!?"“:]\s*$/.test(sentence.slice(0, all[i].index));
+  return { before, original: all[i][0], first, next: normalize(all[i + 1]?.[0] || '') };
+}
+
+function contraction(w) {
+  const special = { "can't": ['can', 'not'], "won't": ['will', 'not'], "shan't": ['shall', 'not'], "let's": ['let', 'us'] };
+  if (special[w]) return card('сокращение', `Сокращение: ${w}`, `Полная форма: ${special[w].join(' ')}.`, 'Апостроф стоит на месте пропущенных букв. Так говорят в разговорной речи.');
+  let m = /^(.+)n't$/.exec(w);
+  if (m) return card('отрицание', `Отрицание: ${w}`, `Полная форма: ${m[1]} not.`, "Образуется: вспомогательный или модальный глагол + not → n't.");
+  m = /^(.+)'(m|re|ve|ll|d|s)$/.exec(w);
+  if (!m) return null;
+  const full = { m: 'am', re: 'are', ve: 'have', ll: 'will', d: 'would или had', s: 'is или has' }[m[2]];
+  if (m[2] === 's' && !/^(it|he|she|that|what|there|here|who|where|how)$/.test(m[1]))
+    return card("'s", `Окончание 's: ${w}`, `Чаще всего это принадлежность: ${w} … — «принадлежит ${m[1]}».`,
+      `Реже это сокращение: ${m[1]} is / ${m[1]} has.`, "У множественного числа на -s ставится только апостроф: the boys' room.");
+  return card('сокращение', `Сокращение: ${w}`, `Полная форма: ${m[1]} ${full}.`,
+    m[2] === 'd' ? "Если дальше начальная форма глагола — это would, если третья форма — had." :
+    m[2] === 's' ? 'Если дальше третья форма глагола (he\'s gone) — это has, иначе — is.' : 'Апостроф стоит на месте пропущенных букв.');
+}
+
+function functionWord(w) {
+  if (w === 'a' || w === 'an') return card('артикль', `Неопределённый артикль: ${w}`, 'Почему: предмет один из многих, упоминается впервые («какой-то»).',
+    'a — перед согласным звуком (a dog), an — перед гласным звуком (an apple, an hour).', 'Только с исчисляемыми существительными в единственном числе.');
+  if (w === 'the') return card('артикль', 'Определённый артикль: the', 'Почему: понятно, о каком именно предмете речь (уже упоминали или он один: the sea, the sky).',
+    'Форма не меняется ни по родам, ни по числам.');
+  if (BE.has(w)) return card('to be', `Глагол to be: ${w}`, 'Значение: «быть, являться, находиться». По-русски в настоящем времени часто не переводится.',
+    'Настоящее: I am; he/she/it is; we/you/they are.', 'Прошедшее: I/he/she/it was; we/you/they were. Третья форма — been, будущее — will be.',
+    'Ещё это помощник: be + -ing (длительное время), be + третья форма (страдательный залог).');
+  if (HAVE.has(w)) return card('have', `Глагол to have: ${w}`, 'Значение: «иметь». I/you/we/they have; he/she/it has; прошедшее у всех had.',
+    'Ещё это помощник времён Perfect: have/has/had + третья форма глагола.');
+  if (w === 'do' || w === 'does' || w === 'did') return card('do', `Глагол do: ${w}`, 'Значение: «делать». Do — I/you/we/they; does — he/she/it; did — прошедшее.',
+    'Как помощник строит вопросы и отрицания: Do you know? He does not know.', 'После do/does/did смысловой глагол стоит в начальной форме.');
+  if (MODALS[w]) return card('модальный', `Модальный глагол: ${w}`, `Значение: ${MODALS[w]}.`, 'После него глагол в начальной форме без to: can swim.',
+    'Не получает -s у he/she/it. Вопрос: модальный вперёд; отрицание: + not.');
+  const row = PRONOUN_ROWS.find(r => r.some(f => f.toLowerCase() === w));
+  if (row) {
+    const names = ['кто (подлежащее)', 'кого, кому (дополнение)', 'чей (перед существительным)', 'чей (без существительного)', 'себя'];
+    return card('местоимение', `Местоимение: ${w === 'i' ? 'I' : w}`,
+      'Здесь это может быть: ' + names.filter((_, i) => row[i].toLowerCase() === w).join('; ') + '.',
+      'Все формы: ' + row.join(' — ') + '.');
+  }
+  if (DETERMINERS[w]) return card('указатель', `Слово-определитель: ${w}`, DETERMINERS[w]);
+  if (PREPS[w]) return card('предлог', `Предлог: ${w}`, `Основное значение: ${PREPS[w]}.`, 'Предлог не изменяется. В устойчивых выражениях перевод может отличаться, учите фразу целиком.');
+  if (CONJ.has(w)) return card('союз', `Союз: ${w}`, 'Соединяет слова или части предложения и не изменяется.', 'После if и when о будущем ставят настоящее время: If it rains, we will stay.');
+  if (INTERJ.has(w)) return card('междометие', `Междометие: ${w}`, 'Выражает чувство или приветствие, не изменяется.');
+  return null;
+}
+
+// Возвращает карточки правил. posList — части речи из словаря, если он уже ответил
+function wordGrammar(rawToken, sentence = '', posList = []) {
+  const w = normalize(rawToken);
+  if (!/^[a-z'-]+$/.test(w)) return [];
+  const short = contraction(w);
+  if (short) return [short];
+  const fixed = functionWord(w);
+  if (fixed) return [fixed];
+  const { before, original, first, next } = around(w, sentence);
+  const prev = before[0] || '';
+  const auxAt = group => before.find(b => group.has(b));
+  const pos = new Set(posList);
+  if (!first && /^\p{Lu}/u.test(original)) return [card('имя', `Имя собственное: ${original}`, 'Имена людей, мест, дней и месяцев пишутся с большой буквы в любом месте предложения.')];
+
+  if (PLURALS[w]) {
+    const noun = card('мн. число', `Особое множественное число: ${w}`, `Единственное число — ${PLURALS[w]}.`, 'Это исключение, такие формы запоминают.');
+    const base = { lives: 'live', leaves: 'leave' }[w];
+    if (!base || BEFORE_NOUN.has(prev) || PREPS[prev]) return [noun];
+    return SUBJECT3.has(prev) || /^\p{Lu}/u.test(around(prev, sentence).original) ? [verbS(base, w)] : [verbS(base, w), noun];
+  }
+  if (COMPARE[w]) return [card('степень', `Степень сравнения: ${w}`, `Это ${COMPARE[w][1]} степень от ${COMPARE[w][0]}.`, 'Это исключение: окончания -er / -est не добавляются.')];
+
+  const irr = irregularByForm.get(w);
+  if (irr) {
+    const past = irr[1].split('/').includes(w), part = irr[2].split('/').includes(w);
+    const why = auxAt(HAVE) && part ? 'Здесь после have/has/had это третья форма: время Perfect (важен результат).'
+      : auxAt(BE) && part ? 'Здесь после to be это третья форма: страдательный залог (действие выполняют над подлежащим).'
+      : past && part ? 'Это Past Simple («что сделал») или причастие (после have/be).'
+      : past ? 'Это Past Simple: действие произошло и закончилось в прошлом.' : 'Это третья форма: используется после have/has/had и be.';
+    const out = [card('неправ. глагол', `Неправильный глагол: ${w}`, why, verbForms(irr), 'Окончание -ed не добавляется, формы нужно запомнить.',
+      "В вопросе и отрицании прошедшего: did + начальная форма (Did you " + irr[0] + "?).")];
+    if (w === 'saw') out.push(card('сущ.', 'Ещё значение: saw', 'Как существительное — «пила».'));
+    if (w === 'left') out.push(card('другое', 'Ещё значение: left', '«Левый, налево».'));
+    return out;
+  }
+
+  if (!PLAIN.has(w) && w.length > 4 && w.endsWith('ing')) {
+    const stem = w.slice(0, -3), base = w.endsWith('ying') && w.length === 5 ? w.slice(0, -4) + 'ie' : regularBase(w, 'ing');
+    const why = auxAt(BE) ? 'Здесь be + -ing: длительное время (Continuous), действие идёт в тот момент.'
+      : 'Форма -ing: процесс. После like, enjoy, start, stop и предлогов переводится как «делать» или существительным (swimming — плавание).';
+    return [card('-ing', `Форма на -ing: ${w}`, why, `Начальная форма — ${base}.`, 'Как образуется: ' + doubling(base, stem))];
+  }
+  if (!PLAIN.has(w) && w.length > 3 && w.endsWith('ed')) {
+    const base = w.endsWith('eed') ? w.slice(0, -1) : regularBase(w, 'ed'), stem = w.slice(0, -2);
+    const how = base + 'd' === w ? `Глагол уже кончается на -e, добавляется только -d: ${base} → ${w}.` : 'Как образуется: ' + doubling(base, stem);
+    const why = auxAt(HAVE) ? 'Здесь have/has/had + -ed: время Perfect (важен результат).'
+      : auxAt(BE) ? 'Здесь be + -ed: страдательный залог или состояние (I am tired — я устал).'
+      : 'Чаще всего это Past Simple: действие в прошлом, одинаково для всех лиц.';
+    return [card('-ed', `Правильный глагол с -ed: ${w}`, why, `Начальная форма — ${base}.`, how, 'Произношение: [t] после глухих (walked), [d] после звонких (lived), [ɪd] после t и d (wanted).')];
+  }
+  if (!PLAIN.has(w) && w.length > 2 && w.endsWith('s') && !/(ss|us|is|ous)$/.test(w)) {
+    let base = w.slice(0, -1);
+    if (/[^aeiou]ies$/.test(w) && w.length > 4) base = w.slice(0, -3) + 'y';
+    else if (/(sses|xes|zzes|ches|shes|[^h]oes)$/.test(w)) base = w.slice(0, -2);
+    const isVerb = SUBJECT3.has(prev) || (!first && /^\p{Lu}/u.test(around(prev, sentence).original) && !BEFORE_NOUN.has(prev));
+    const isNoun = BEFORE_NOUN.has(prev) || PREPS[prev];
+    if (isVerb && !isNoun) return [verbS(base, w)];
+    if (isNoun) return [nounS(base, w)];
+    if (pos.size && !pos.has('verb')) return [nounS(base, w)];
+    if (pos.size && !pos.has('noun')) return [verbS(base, w)];
+    return [nounS(base, w), verbS(base, w)];
+  }
+  if (!PLAIN.has(w) && w.length > 4 && /(er|est)$/.test(w) && (next === 'than' || prev === 'the' && w.endsWith('est') || pos.has('adjective') && !pos.has('noun'))) {
+    const sup = w.endsWith('est'), end = sup ? 'est' : 'er', base = regularBase(w, end);
+    return [card('степень', `${sup ? 'Превосходная' : 'Сравнительная'} степень: ${w}`, sup ? 'Почему: «самый…». Перед ней обычно стоит the.' : 'Почему: сравнение двух, «более…». Часто дальше идёт than.',
+      `Начальная форма — ${base}. ${doubling(base, w.slice(0, -end.length))}`, 'У длинных прилагательных вместо окончания: more / the most (more beautiful).')];
+  }
+  if (!PLAIN.has(w) && w.length > 4 && w.endsWith('ly') && (!pos.size || pos.has('adverb'))) {
+    const base = w.endsWith('ily') ? w.slice(0, -3) + 'y' : w.slice(0, -2);
+    return [card('наречие', `Наречие на -ly: ${w}`, 'Отвечает на вопрос «как?» и описывает действие.', `Как образуется: прилагательное ${base} + -ly.`,
+      'Некоторые слова на -ly — прилагательные: friendly, lovely.')];
+  }
+  if (/^(to)$/.test(prev) && (!pos.size || pos.has('verb'))) return [card('инфинитив', `Инфинитив: to ${w}`, 'Начальная форма глагола с to: «что делать?».', 'Часто после want, like, decide, need, would like.')];
+  if ((MODALS[prev] || /^(do|does|did)$/.test(prev) || /n't$/.test(prev) || prev === 'not' && /^(do|does|did|will|can)$/.test(before[1] || '')) && (!pos.size || pos.has('verb')))
+    return [card('нач. форма', `Начальная форма глагола: ${w}`, `Почему: после «${prev}» глагол не получает окончаний.`)];
+
+  const out = [];
+  if (PLURAL_SUBJECT.has(prev) && (!pos.size || pos.has('verb'))) return [card('глагол', `Present Simple: ${w}`,
+    'Подлежащее I / you / we / they — глагол в начальной форме, без окончаний.', `С he / she / it было бы с -s: he ${w}${/(s|x|ch|sh|o)$/.test(w) ? 'es' : 's'}.`,
+    irregularByBase.has(w) ? 'Глагол неправильный. ' + verbForms(irregularByBase.get(w)) : 'Прошедшее время обычно образуется с -ed.')];
+  if (pos.has('noun')) out.push(card('сущ.', `Существительное: ${w}`, 'Начальная форма, единственное число (или неисчисляемое).', 'Множественное обычно с -s / -es. Принадлежность: \'s.'));
+  if (pos.has('verb')) out.push(card('глагол', `Глагол: ${w}`, irregularByBase.has(w) ? 'Неправильный. ' + verbForms(irregularByBase.get(w)) : 'Формы: -s (he/she/it), -ed (прошедшее), -ing (процесс).'));
+  if (pos.has('adjective')) out.push(card('прилаг.', `Прилагательное: ${w}`, 'Не меняется по родам и числам, стоит перед существительным или после to be.', 'Сравнение: -er / -est или more / the most.'));
+  if (pos.has('adverb')) out.push(card('наречие', `Наречие: ${w}`, 'Описывает действие, признак или время: как, где, когда.'));
+  if (pos.has('numeral')) out.push(card('числит.', `Числительное: ${w}`, 'Порядковые обычно образуются с -th: four → fourth (но first, second, third).'));
+  return out;
+}
+
+// Конструкции во всём предложении
+function sentenceGrammar(sentence) {
+  const found = [];
+  const add = (title, fragment, ...lines) => { if (!found.some(f => f.title === title)) found.push({ title, lines: ['В тексте: «' + fragment + '»', ...lines] }); };
+  const s = sentence.replace(/’/g, "'");
+  const each = (re, fn) => { for (const m of s.matchAll(re)) fn(m); };
+  const gap = "(?:\\s+(?:not|never|already|just|always|also|ever))?";
+  const isPart = v => /ed$/.test(v) && !PLAIN.has(v) || irregularByForm.get(v)?.[2].split('/').includes(v) || ['come', 'become', 'run', 'put', 'read', 'cut', 'set', 'let', 'hit'].includes(v);
+  each(new RegExp(`(?:\\b(am|is|are|was|were)\\b|'(m|re|s))${gap}\\s+([a-z]+ing)\\b`, 'gi'), m => {
+    if (PLAIN.has(m[3].toLowerCase())) return;
+    if (/going/i.test(m[3]) && /going\s+to\s+[a-z]+/i.test(s.slice(m.index))) return add('be going to — планы', m[0] + ' to', 'Намерение или то, что вот-вот случится.', 'Схема: am/is/are + going to + глагол.');
+    const past = /^(was|were)$/i.test(m[1] || '');
+    add(past ? 'Past Continuous' : 'Present Continuous', m[0], past ? 'Действие длилось в какой-то момент в прошлом.' : 'Действие происходит сейчас или временно.',
+      `Схема: ${past ? 'was/were' : 'am/is/are'} + глагол с -ing.`);
+  });
+  each(new RegExp(`(?:\\b(have|has|had)\\b|'(ve))${gap}\\s+([a-z]+)\\b`, 'gi'), m => {
+    if (!isPart(m[3].toLowerCase())) return;
+    const past = /^had$/i.test(m[1] || '');
+    add(past ? 'Past Perfect' : 'Present Perfect', m[0], past ? 'Действие закончилось раньше другого действия в прошлом.' : 'Действие в прошлом, а важен результат сейчас.',
+      `Схема: ${past ? 'had' : 'have/has'} + третья форма глагола.`);
+  });
+  each(new RegExp(`\\b(am|is|are|was|were|be|been)\\b${gap}\\s+([a-z]+)\\b`, 'gi'), m => {
+    if (!isPart(m[2].toLowerCase())) return;
+    add('Страдательный залог или состояние', m[0], 'Действие выполняют над подлежащим (или это признак: tired).', 'Схема: to be + третья форма глагола.');
+  });
+  each(new RegExp(`(?:\\bwill\\b|'ll\\b|\\bwon't\\b)(?:\\s+not)?\\s+[a-z]+`, 'gi'), m =>
+    add('Future Simple', m[0], 'Будущее: решение, обещание или прогноз.', "Схема: will + начальная форма. Отрицание: won't."));
+  each(/\b(can|could|may|might|must|should|would)\b(\s+not)?\s+[a-z]+|\b(can't|couldn't|shouldn't|wouldn't|mustn't)\s+[a-z]+/gi, m => {
+    const modal = (m[1] || m[3]).toLowerCase().replace(/n't$/, '').replace(/^ca$/, 'can');
+    add('Модальный глагол ' + modal, m[0], `Значение: ${MODALS[modal]}.`, 'После модального — глагол без to и без окончаний.');
+  });
+  each(/\bthere\s+(is|are|was|were)\b|\bthere's\b/gi, m => add('There is / There are', m[0], '«Где-то есть, находится что-то». Перевод начинают с места.', 'is/was — один предмет, are/were — несколько.'));
+  each(/\b(do|does|did)(n't|\s+not)\b/gi, m => add('Отрицание с do / does / did', m[0], 'Схема: подлежащее + do/does/did + not + начальная форма.'));
+  if (/\?/.test(s)) add('Вопрос', s.length > 60 ? s.slice(0, 57) + '…' : s, 'Порядок: (вопросительное слово) + помощник или модальный + подлежащее + глагол.', 'Например: Where do you live?');
+  if (/\bif\b/i.test(s)) add('Условие с if', 'if', 'О реальном будущем: после if — Present Simple, в другой части — will или повелительное.');
+  each(/\b(he|she|it)\s+(?:(?:always|never|often|usually|also)\s+)?([a-z]+s)\b/gi, m => {
+    const v = m[2].toLowerCase();
+    if (!PLAIN.has(v) || v === 'goes') add('Present Simple с he / she / it', m[0], 'Привычка или факт.', 'К глаголу добавляется -s / -es.');
+  });
+  const words = s.toLowerCase().match(/[a-z']+/g) || [];
+  words.forEach((v, i) => {
+    if (/^(have|has|had|am|is|are|was|were|be|been)$/.test(words[i - 1] || '') || /^(was|were|had|did)$/.test(v)) return;
+    const irr = irregularByForm.get(v);
+    if (irr && irr[1].split('/').includes(v) && !['left', 'saw', 'lay', 'rose', 'bit', 'read'].includes(v) || /ed$/.test(v) && !PLAIN.has(v) && v.length > 3)
+      add('Past Simple', v, 'Законченное действие в прошлом.', 'Правильные глаголы: + -ed. Неправильные — вторая форма (go → went).');
+  });
+  return found;
+}
+
+/* ---------- Правила и определения в шторке ---------- */
+const ruleBox = (title, lines, open) => el('details', { class: 'rule', open: !!open }, el('summary', {}, title), ...lines.map(line => el('p', {}, line)));
+
+function showGrammar(request, posList) {
+  const box = $('s-grammar');
+  const cards = request.sentence ? sentenceGrammar(request.word) : wordGrammar(request.surface, request.context, posList);
+  // Уже раскрытые правила не закрываем, когда приходят части речи из словаря
+  const opened = new Set([...box.querySelectorAll('details[open] summary')].map(s => s.textContent));
+  box.replaceChildren(...(cards.length ? [el('div', { class: 'label' }, request.sentence ? 'Грамматика в предложении' : 'Правило · нажмите, чтобы прочитать'),
+    ...cards.map(c => ruleBox(c.title, c.lines, opened.has(c.title)))] : []));
+}
+
+function definitionNode(d) {
+  const pos = settings.defLang === 'en' ? d.pos : POS[d.pos] || d.pos;
+  const node = el('div', { class: 'def' }, el('em', {}, pos || ''));
+  const english = () => el('span', { class: 'orig', lang: 'en' }, d.text);
+  if (settings.defLang === 'en') { node.append(el('span', { lang: 'en' }, d.text)); return node; }
+  const russian = el('span', {}, 'Переводим…');
+  node.append(russian);
+  if (settings.defLang === 'both') node.append(english());
+  const load = () => getSentenceTranslation(d.text).then(text => { russian.textContent = text; }).catch(error => {
+    russian.textContent = error.message === 'quota' ? 'Лимит переводчика на сегодня исчерпан.' : 'Не удалось перевести.';
+    if (settings.defLang === 'ru' && !node.querySelector('.orig')) node.append(english());
+  });
+  load();
+  return node;
+}
+
+/* ---------- Шторка ---------- */
+const sheet = $('sheet');
+let current = null;
+
+const loader = () => el('div', { class: 'loader', role: 'status', 'aria-label': 'Загрузка' }, el('i'), el('i'), el('i'));
+const failure = (message, retry) => el('div', { class: 'note' }, message, el('br'), el('button', { class: 'btn', onclick: retry }, 'Повторить'));
+
+function openSheet(token, span, context, back) {
+  if (has(token) && words[token].isSentence) return openSentence(token);
+  const exact = normalize(token);
+  const word = findEntry(token) || (exact.endsWith("'s") && !/^(it|he|she|that|what|there|here|who|where|let)'s$/.test(exact) ? dictKey(token) : exact);
+  document.querySelector('.w.selected')?.classList.remove('selected');
+  clearSentence();
+  span?.classList.add('selected');
+  const saved = has(word) ? words[word] : null;
+  current = { word, span, translation: saved?.translation || '', ipa: saved?.ipa || '',
+    context: span ? sentenceOfSpan(span) : context || saved?.contextSentence || '', example: saved?.example || '', back, surface: normalize(token) };
+  // Слову без контекста достаточно один раз встретиться в тексте
+  if (saved && !saved.contextSentence && current.context) { saved.contextSentence = current.context; saveWords(); invalidateSession(); }
+  $('s-picker').hidden = true;
+
+  $('s-word').classList.remove('small');
+  $('s-word').textContent = word === 'i' ? 'I' : word;
+  $('s-ipa').textContent = current.ipa;
+  $('s-body').scrollTop = 0;
+  updateSaveButton();
+  if (span) { current.anchor = span; current.mark = markFor(span); }
+  updateMarkButton();
+  sheet.classList.add('open');
+  $('backdrop').classList.add('open');
+
+  showContext(current);
+  showGrammar(current, []);
+  loadTranslation(current);
+  loadDefinition(current);
+}
+
+function showContext(request) {
+  const box = $('s-context');
+  box.textContent = '';
+  if (!request.context) return;
+  const sentence = request.context;
+  if (request.sentence) {
+    box.append(el('div', { class: 'label' }, 'Предложение'),
+      el('div', { class: 'context' }, el('div', { class: 'context-row' }, el('p', {}, sentence),
+        el('button', { class: 'icon-btn', 'aria-label': 'Озвучить предложение', onclick: () => speak(sentence) }, icon('speak')))));
+    return;
+  }
+  const result = el('div');
+  const translate = async () => {
+    result.replaceChildren(el('div', { class: 'note' }, 'Переводим…'));
+    try {
+      const text = await getSentenceTranslation(sentence);
+      result.replaceChildren(el('div', { class: 'note' }, text));
+      const entry = has(request.word) && words[request.word];
+      if (entry && entry.contextSentence === sentence) { entry.contextTranslation = text; saveWords(); }
+    } catch (error) {
+      result.replaceChildren(failure(error.message === 'quota' ? 'Дневной лимит переводчика исчерпан.' : 'Не удалось перевести предложение.', translate));
+    }
+  };
+  const entry = has(request.word) ? words[request.word] : null;
+  const known = (entry?.contextSentence === sentence && entry.contextTranslation) || cache['s:' + sentence];
+  result.append(known ? el('div', { class: 'note' }, known) : el('button', { class: 'text-btn', onclick: translate }, 'Перевести предложение'));
+  const differs = entry && entry.contextSentence !== sentence;
+  box.append(
+    el('div', { class: 'label' }, 'Контекст'),
+    el('div', { class: 'context' },
+      el('div', { class: 'context-row' }, el('p', { lang: 'en' }, ...marked(sentence, request.word)),
+        el('button', { class: 'icon-btn', 'aria-label': 'Озвучить предложение', onclick: () => speak(sentence) }, icon('speak'))),
+      result,
+      el('button', { class: 'text-btn', style: 'display:block', onclick: () => openSentence(sentence) },
+        request.back ? '← Назад к разбору' : 'Разобрать всё предложение'),
+      differs && el('button', { class: 'text-btn', onclick: () => {
+        entry.contextSentence = sentence;
+        entry.contextTranslation = cache['s:' + sentence] || '';
+        saveWords();
+        invalidateSession();
+        showContext(request);
+        toast('Предложение сохранено');
+      } }, 'Запомнить это предложение')));
+}
+
+function closeSheet() {
+  sheet.classList.remove('open', 'dragging');
+  sheet.style.transform = '';
+  $('backdrop').classList.remove('open');
+  $('backdrop').style.opacity = '';
+  document.querySelector('.w.selected')?.classList.remove('selected');
+  clearSentence();
+  if (current) window.speechSynthesis?.cancel();
+  current = null;
+}
+
+// Данные, пришедшие после сохранения слова, дописываются в словарь
+function syncEntry(request) {
+  if (!has(request.word)) return;
+  const entry = words[request.word];
+  if (!entry.translation && request.translation) entry.translation = request.translation;
+  if (!entry.ipa && request.ipa) entry.ipa = request.ipa;
+  if (!entry.example && request.example) entry.example = request.example;
+  saveWords();
+  if (settings.tab === 'dict') renderDictionary();
+}
+
+async function loadTranslation(request) {
+  const box = $('s-translation');
+  box.replaceChildren(loader());
+  try {
+    const info = await getWordInfo(request.word);
+    let sense = null;
+    try { sense = await contextSense(request.word, request.context, info); } catch {}
+    if (request !== current) return;
+    showTranslation(request, info, sense);
+  } catch (error) {
+    if (request !== current) return;
+    if (request.translation) return showTranslation(request, { main: '', groups: [] }, null);
+    box.replaceChildren(failure(error.message === 'quota'
+      ? 'Дневной лимит бесплатного переводчика исчерпан. Попробуйте позже.'
+      : 'Не удалось получить перевод. Проверьте интернет.', () => loadTranslation(request)));
+  }
+}
+
+function showTranslation(request, info, sense) {
+  // Сохранённый вами перевод не заменяем, иначе берём значение из контекста
+  if (!request.translation) request.translation = sense?.term || info.main;
+  syncEntry(request);
+  const box = $('s-translation');
+  if (!request.translation) return box.replaceChildren(el('div', { class: 'note' }, 'Перевод не найден.'));
+
+  const choose = t => el('button', {
+    title: 'Сделать основным переводом',
+    onclick: () => {
+      request.translation = t;
+      if (has(request.word)) { words[request.word].translation = t; saveWords(); invalidateSession(); if (settings.tab === 'dict') renderDictionary(); }
+      showTranslation(request, info, sense);
+    }
+  }, t);
+
+  const nodes = [el('div', { class: 'translation' }, request.translation)];
+  if (sense && sense.term === request.translation)
+    nodes.push(el('div', { class: 'note' }, 'По контексту' + (sense.form !== sense.term ? ': в предложении «' + sense.form + '»' : '')));
+  else if (sense) nodes.push(el('div', { class: 'note' }, 'В этом предложении:'), el('div', { class: 'alts' }, choose(sense.term)));
+  else if (request.context) nodes.push(el('div', { class: 'note' }, 'Общий перевод: по контексту определить не удалось.'));
+
+  // Остальные значения по частям речи, без повторов
+  const shown = new Set([request.translation, sense?.term]);
+  const groups = [{ pos: '', terms: [info.main] }, ...info.groups]
+    .map(g => ({ pos: g.pos, terms: g.terms.filter(t => t && !shown.has(t) && shown.add(t)) }))
+    .filter(g => g.terms.length);
+  if (groups.length) {
+    nodes.push(el('div', { class: 'label' }, 'Другие переводы'));
+    for (const g of groups) nodes.push(
+      g.pos ? el('div', { class: 'note' }, POS[g.pos] || g.pos) : '',
+      el('div', { class: 'alts' }, ...g.terms.map(choose)));
+  }
+  box.replaceChildren(...nodes);
+}
+
+async function loadDefinition(request) {
+  const box = $('s-dictionary');
+  if (isRu(request.word)) return box.replaceChildren();
+  box.replaceChildren(el('div', { class: 'label' }, 'Определение'), loader());
+  try {
+    const data = await getDefinition(request.word);
+    if (request !== current) return;
+    if (!data) {
+      box.replaceChildren(el('div', { class: 'label' }, 'Определение'),
+        el('div', { class: 'note' }, 'Слово не найдено в английском словаре. Возможно, это имя или редкая форма.'));
+      return;
+    }
+    showGrammar(request, data.definitions.map(d => d.pos));
+    const otherForm = data.base !== request.word;
+    request.example = data.examples[0] || '';
+    syncEntry(request);
+    if (data.ipa) {
+      request.ipa = otherForm ? `${data.base} ${data.ipa}` : data.ipa;
+      $('s-ipa').textContent = request.ipa;
+      syncEntry(request);
+    }
+    box.replaceChildren(
+      el('div', { class: 'label' }, otherForm ? 'Определение · ' + data.base : 'Определение'),
+      ...data.definitions.map(definitionNode),
+      el('div', { class: 'label' }, 'Примеры'),
+      ...(data.examples.length
+        ? data.examples.map(text => el('div', { class: 'example' }, el('p', { lang: 'en' }, text),
+            el('button', { class: 'icon-btn', 'aria-label': 'Озвучить пример', onclick: () => speak(text) }, icon('speak'))))
+        : [el('div', { class: 'note' }, 'В словаре нет примеров для этого слова.')]));
+  } catch {
+    if (request !== current) return;
+    box.replaceChildren(el('div', { class: 'label' }, 'Определение'),
+      failure('Словарь сейчас не отвечает.', () => loadDefinition(request)));
+  }
+}
+
+function openSentence(sentence) {
+  const tokens = sentence.match(WORD_RE) || [];
+  if (!tokens.length) return;
+  document.querySelector('.w.selected')?.classList.remove('selected');
+  clearSentence();
+  const saved = has(sentence) ? words[sentence] : null;
+  current = { word: sentence, sentence: true, context: sentence,
+    translation: saved?.translation || cache['s:' + sentence] || '', ipa: '', example: '' };
+  $('s-picker').hidden = true;
+  $('s-word').textContent = 'Разбор';
+  $('s-word').classList.add('small');
+  $('s-ipa').textContent = 'Слов: ' + tokens.length;
+  $('s-body').scrollTop = 0;
+  updateSaveButton();
+  updateMarkButton();
+  sheet.classList.add('open');
+  $('backdrop').classList.add('open');
+  showContext(current);
+  showGrammar(current, []);
+  loadSentenceTranslation(current);
+  loadBreakdown(current, tokens);
+}
+
+async function loadSentenceTranslation(request) {
+  const box = $('s-translation');
+  const show = () => box.replaceChildren(el('div', { class: 'translation' }, request.translation));
+  if (request.translation) return show();
+  box.replaceChildren(loader());
+  try {
+    request.translation = await getSentenceTranslation(request.word);
+    if (has(request.word)) { words[request.word].translation = words[request.word].contextTranslation = request.translation; saveWords(); }
+    if (request === current) show();
+  } catch (error) {
+    if (request !== current) return;
+    box.replaceChildren(failure(error.message === 'quota' ? 'Дневной лимит переводчика исчерпан.'
+      : 'Не удалось перевести. Проверьте интернет.', () => loadSentenceTranslation(request)));
+  }
+}
+
+const POS = { noun: 'существительное', verb: 'глагол', adjective: 'прилагательное', adverb: 'наречие',
+  pronoun: 'местоимение', preposition: 'предлог', conjunction: 'союз', interjection: 'междометие',
+  determiner: 'определитель', article: 'артикль', numeral: 'числительное' };
+
+// Слова по порядку, по три запроса одновременно
+async function loadBreakdown(request, tokens) {
+  const unique = [...new Set(tokens.map(normalize))];
+  const queue = unique.slice(0, 40).map(word => {
+    const translation = el('div', {}, '…');
+    const info = el('small');
+    const status = findEntry(word);
+    const row = el('button', { class: status ? (words[status].status === 'known' ? 'known' : 'learning') : '',
+      onclick: () => openSheet(word, null, request.word, true) },
+      el('b', {}, word === 'i' ? 'I' : word), info, translation);
+    const tag = wordGrammar(word, request.word)[0]?.tag;
+    const hint = el('small', {}, ['глагол, -s', 'мн. число', '-ed', '-ing', 'неправ. глагол', 'степень', 'сокращение', 'отрицание'].includes(tag) ? '· форма: ' + tag : '');
+    info.after(' ', hint);
+    return { word, translation, info, row };
+  });
+  $('s-dictionary').replaceChildren(el('div', { class: 'label' }, 'Разбор по словам'),
+    el('div', { class: 'parts' }, ...queue.map(item => item.row)),
+    unique.length > 40 ? el('div', { class: 'note' }, 'Показаны первые 40 слов.') : '');
+  const worker = async () => {
+    while (queue.length && current === request) {
+      const item = queue.shift();
+      try {
+        const list = await getTranslation(item.word);
+        let sense = null;
+        try { sense = findSense(await getSentenceTranslation(request.word), list); } catch {}
+        item.translation.textContent = sense?.term || list[0] || 'перевод не найден';
+      }
+      catch { item.translation.textContent = 'не загрузилось, нажмите на слово'; }
+      try {
+        const data = await getDefinition(item.word);
+        if (data) item.info.textContent = [...new Set(data.definitions.map(d => POS[d.pos] || d.pos))].join(', ')
+          + (data.base !== item.word ? ' · от ' + data.base : '');
+      } catch {}
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+
+function updateSaveButton() {
+  const entry = has(current.word) ? words[current.word] : null;
+  const button = $('s-save');
+  button.replaceChildren(entry ? el('span', { class: 'coll' }, `✓ В коллекции «${entry.collection}» ▾`) : 'В коллекцию');
+  button.classList.toggle('primary', !entry);
+}
+
+function refreshAfterChange() {
+  invalidateSession();
+  updateSaveButton();
+  highlight();
+  if (settings.tab === 'dict') renderDictionary();
+}
+
+function saveToCollection(request, name) {
+  const { word } = request;
+  if (has(word)) words[word].collection = name;
+  else words[word] = { word, translation: request.translation, ipa: request.ipa, contextSentence: request.context,
+    contextTranslation: cache['s:' + request.context] || '', example: request.example,
+    collection: name, status: 'learning', added: Date.now(), ...(request.sentence && { isSentence: true }) };
+  settings.lastCollection = name;
+  saveSettings();
+  saveWords();
+  // Перевод предложения нужен для карточек, загружаем заранее
+  const entry = words[word];
+  const sentence = entry.contextSentence;
+  if (sentence && !entry.contextTranslation) {
+    getSentenceTranslation(sentence).then(text => {
+      if (has(word) && words[word].contextSentence === sentence) {
+        words[word].contextTranslation = text;
+        if (words[word].isSentence) words[word].translation = text;
+        saveWords();
+      }
+      if (current === request) showContext(request);
+    }).catch(() => {});
+  }
+  if (current === request) { refreshAfterChange(); showContext(request); }
+  toast(`Сохранено в «${name}»`);
+}
+
+function renderPicker() {
+  const request = current;
+  const picker = $('s-picker');
+  picker.replaceChildren(
+    ...collections.map(name => el('button', { class: 'pick' + (words[request.word]?.collection === name ? ' on' : ''),
+      onclick: () => { picker.hidden = true; saveToCollection(request, name); } }, name)),
+    el('button', { class: 'pick', onclick: () => askCollectionName(name => {
+      picker.hidden = true;
+      if (current === request) saveToCollection(request, name);
+    }) }, '+ Новая'),
+    el('button', { class: 'pick danger', onclick: () => {
+      delete words[request.word];
+      saveWords();
+      picker.hidden = true;
+      refreshAfterChange();
+      showContext(request);
+    } }, icon('trash'), ' Удалить из словаря'));
+}
+
+$('s-save').addEventListener('click', () => {
+  if (!current) return;
+  if (!has(current.word)) {
+    const name = settings.collection || (collections.includes(settings.lastCollection) ? settings.lastCollection : DEFAULT_COLLECTION);
+    return saveToCollection(current, name);
+  }
+  $('s-picker').hidden = !$('s-picker').hidden;
+  if (!$('s-picker').hidden) renderPicker();
+});
+$('s-speak').addEventListener('click', () => current && speak(current.word));
+$('s-close').addEventListener('click', closeSheet);
+$('backdrop').addEventListener('click', closeSheet);
+
+// Свайп вниз: за ручку и заголовок всегда, за содержимое — когда оно прокручено в начало
+(() => {
+  const body = $('s-body');
+  let startX, startY, startTime, distance = 0, dragging = false, allowed = false;
+  sheet.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+    distance = 0;
+    dragging = false;
+    allowed = !!e.target.closest('[data-drag]') || (body.contains(e.target) && body.scrollTop <= 0);
+  }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (!allowed) return;
+    const dy = e.touches[0].clientY - startY;
+    const dx = e.touches[0].clientX - startX;
+    if (!dragging) {
+      if (dy < -6 || Math.abs(dx) > Math.abs(dy) + 6) { allowed = false; return; }
+      if (dy < 6) return;
+      dragging = true;
+      sheet.classList.add('dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    distance = Math.max(0, dy);
+    sheet.style.transform = `translateY(${distance}px)`;
+    $('backdrop').style.opacity = 1 - Math.min(1, distance / sheet.offsetHeight);
+  }, { passive: false });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    sheet.classList.remove('dragging');
+    const fast = distance > 30 && distance / (Date.now() - startTime) > .5;
+    if (distance > 100 || fast) closeSheet();
+    else { sheet.style.transform = ''; $('backdrop').style.opacity = ''; }
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+})();
+
+/* ---------- Коллекции ---------- */
+const wordList = () => Object.values(words).sort((a, b) => b.added - a.added);
+const inCollection = item => !settings.collection || item.collection === settings.collection;
+const saveCollections = () => store.set('collections', collections);
+let onNewCollection = null;
+
+function askCollectionName(callback) {
+  onNewCollection = callback;
+  $('name-form').reset();
+  $('n-error').hidden = true;
+  $('name-modal').hidden = false;
+  $('f-collection').focus();
+}
+const closeNameModal = () => { $('name-modal').hidden = true; onNewCollection = null; };
+
+$('name-form').addEventListener('submit', e => {
+  e.preventDefault();
+  let name = $('f-collection').value.trim();
+  if (!name || name.toLowerCase() === 'все') {
+    $('n-error').textContent = name ? 'Название «Все» занято.' : 'Введите название.';
+    $('n-error').hidden = false;
+    return;
+  }
+  const existing = collections.find(c => c.toLowerCase() === name.toLowerCase());
+  if (existing) name = existing;
+  else { collections.push(name); saveCollections(); }
+  const callback = onNewCollection;
+  closeNameModal();
+  callback?.(name);
+});
+
+function selectCollection(name) {
+  settings.collection = name;
+  saveSettings();
+  renderDictionary();
+}
+
+function deleteCollection(name) {
+  const members = Object.values(words).filter(w => w.collection === name);
+  const note = members.length ? ` Слова (${members.length}) переедут в «${DEFAULT_COLLECTION}».` : '';
+  if (!confirm(`Удалить коллекцию «${name}»?${note}`)) return;
+  members.forEach(w => { w.collection = DEFAULT_COLLECTION; });
+  collections = collections.filter(c => c !== name);
+  saveWords();
+  saveCollections();
+  invalidateSession();
+  selectCollection(null);
+}
+
+function renderCollections() {
+  const count = name => Object.values(words).filter(w => !name || w.collection === name).length;
+  const chip = name => el('button', { class: settings.collection === name ? 'on' : '', onclick: () => selectCollection(name) },
+    name || 'Все', el('small', {}, String(count(name))));
+  $('collections').replaceChildren(chip(null), ...collections.map(chip),
+    el('button', { onclick: () => askCollectionName(selectCollection) }, '+ Новая'));
+  const name = settings.collection;
+  $('collection-actions').replaceChildren(...(name && name !== DEFAULT_COLLECTION
+    ? [el('button', { class: 'link', onclick: () => deleteCollection(name) }, 'Удалить коллекцию')] : []));
+}
+
+/* ---------- Словарь ---------- */
+function setStatus(word, status) {
+  if (!has(word)) return;
+  words[word].status = status;
+  saveWords();
+}
+
+function markSegment(id, key, value) {
+  document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset[key] === value));
+}
+
+function renderDictionary() {
+  renderCollections();
+  markSegment('dict-view', 'view', settings.dictView);
+  const cards = settings.dictView === 'cards';
+  $('list-pane').hidden = cards;
+  $('cards-pane').hidden = !cards;
+  if (cards) renderCards(); else renderList();
+}
+
+function renderList() {
+  markSegment('filters', 'filter', settings.filter);
+  const all = wordList().filter(inCollection);
+  const list = all.filter(w => settings.filter === 'all' || w.status === settings.filter);
+  const box = $('words');
+  box.textContent = '';
+  if (!list.length) {
+    box.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon('mark')),
+      all.length ? 'В этом разделе пока нет слов.' : 'Нажмите на слово в книге и добавьте его в коллекцию.'));
+    return;
+  }
+  const changed = () => { invalidateSession(); renderDictionary(); };
+  for (const item of list) {
+    const known = item.status === 'known';
+    box.append(el('div', { class: 'word' + (known ? ' known' : '') },
+      el('div', { class: 'word-top' },
+        el('button', { class: 'word-main', onclick: () => openSheet(item.word) },
+          el('b', { class: item.isSentence ? 'long' : '' }, item.word), el('span', {}, item.ipa),
+          el('div', {}, item.translation || 'перевод не загружен — нажмите')),
+        el('button', { class: 'icon-btn', 'aria-label': 'Озвучить', onclick: () => speak(item.word) }, icon('speak'))),
+      el('div', { class: 'word-bottom' },
+        el('span', { class: 'coll' }, `${new Date(item.added).toLocaleDateString('ru-RU')} · ${item.collection}`),
+        el('button', { class: 'chip' + (known ? ' known' : ''), title: 'Сменить статус',
+          onclick: () => { setStatus(item.word, known ? 'learning' : 'known'); changed(); } },
+          known ? '✓ Знаю' : '● Учу'),
+        el('button', { class: 'icon-btn ghost', 'aria-label': 'Удалить', onclick: () => {
+          if (!confirm(`Удалить «${item.word}» из словаря?`)) return;
+          delete words[item.word]; saveWords(); changed();
+        } }, icon('trash')))));
+  }
+}
+
+const bindSegment = (id, key, setting) => $(id).addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  settings[setting] = button.dataset[key];
+  saveSettings();
+  renderDictionary();
+});
+bindSegment('filters', 'filter', 'filter');
+bindSegment('dict-view', 'view', 'dictView');
+bindSegment('card-mode', 'mode', 'cardMode');
+bindSegment('card-queue', 'queue', 'cardQueue');
+
+/* ---------- Выдвижные настройки карточек ---------- */
+function setDrawer(open) {
+  const drawer = $('card-drawer'), shade = $('card-shade');
+  drawer.classList.remove('dragging');
+  drawer.classList.toggle('open', open);
+  shade.classList.toggle('open', open);
+  drawer.style.transform = '';
+  shade.style.opacity = shade.style.visibility = '';
+  $('card-drawer-body').inert = !open;
+  $('card-tab').setAttribute('aria-expanded', open);
+}
+const drawerOpen = () => $('card-drawer').classList.contains('open');
+
+(() => {
+  const drawer = $('card-drawer'), shade = $('card-shade');
+  let id = null, startX = 0, startY = 0, x = 0, dragging = false, dragged = false;
+  drawer.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    id = e.pointerId; startX = e.clientX; startY = e.clientY; dragging = dragged = false;
+    // Закладка узкая: сразу захватываем палец, чтобы он не «сорвался» с неё
+    if (e.target.closest('#card-tab')) $('card-tab').setPointerCapture(id);
+  });
+  drawer.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!dragging) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      dragging = dragged = true;
+      drawer.setPointerCapture(id);
+      drawer.classList.add('dragging');
+    }
+    const width = drawer.offsetWidth;
+    x = Math.max(0, Math.min(width, (drawerOpen() ? 0 : width) + dx));
+    drawer.style.transform = `translateX(${x}px)`;
+    shade.style.visibility = 'visible';
+    shade.style.opacity = 1 - x / width;
+  });
+  drawer.addEventListener('pointerup', e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    // Нажатие на закладку обрабатываем здесь: сразу после смахивания браузер может не прислать click
+    if (!dragging && e.target.closest('#card-tab')) setDrawer(!drawerOpen());
+    // Достаточно протянуть на 50 пикселей в нужную сторону
+    if (dragging) setDrawer(drawerOpen() ? x < 50 : x < drawer.offsetWidth - 50);
+    dragging = false;
+  });
+  drawer.addEventListener('pointercancel', () => { id = null; dragging = false; setDrawer(drawerOpen()); });
+  // После перетаскивания не считаем отпускание нажатием на кнопку
+  drawer.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); } }, true);
+  $('card-tab').addEventListener('click', e => { if (!e.detail) setDrawer(!drawerOpen()); }); // клавиатура
+  $('card-drawer-close').addEventListener('click', () => setDrawer(false));
+  shade.addEventListener('click', () => setDrawer(false));
+})();
+
+/* ---------- Свайп-карточки ---------- */
+let session = null;
+let swiping = false;
+function invalidateSession() { session = null; }
+
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+function currentSession() {
+  const key = JSON.stringify([settings.collection, settings.cardQueue]);
+  if (!session || session.key !== key) {
+    const queue = shuffle(wordList().filter(inCollection)
+      .filter(w => settings.cardQueue === 'all' || w.status === 'learning').map(w => w.word));
+    session = { key, queue, total: queue.length, known: 0, history: [], reviewed: [], check: null };
+  }
+  session.queue = session.queue.filter(has);
+  session.reviewed = session.reviewed.filter(has);
+  session.history = session.history.filter(has);
+  return session;
+}
+
+// Листание колоды от первой карточки до последней: статус слова не меняется
+function browseCard(direction) {
+  const s = currentSession();
+  if (direction === 'next') {
+    const word = s.queue.shift();
+    if (!word) return;
+    s.history.push(word);
+    if (!s.reviewed.includes(word)) s.reviewed.push(word);
+  } else {
+    const word = s.history.pop();
+    if (word) s.queue.unshift(word);
+  }
+  renderCards();
+}
+
+function markKnown() {
+  const s = currentSession();
+  const word = s.queue.shift();
+  if (!word) return;
+  setStatus(word, 'known');
+  if (!s.reviewed.includes(word)) s.reviewed.push(word);
+  s.known++;
+  renderCards();
+}
+
+// Улетающая карточка, затем действие
+function flyAway(card, transform, action) {
+  if (swiping) return;
+  swiping = true;
+  const owner = session;
+  const focused = card.contains(document.activeElement) || $('c-grade').contains(document.activeElement);
+  card.classList.remove('dragging');
+  card.style.transform = transform;
+  card.style.opacity = 0;
+  setTimeout(() => {
+    swiping = false;
+    if (session !== owner) return;
+    action();
+    if (focused) $('c-stack').querySelector('.swipe:not([inert])')?.focus({ preventScroll: true });
+  }, 260);
+}
+
+// direction: -1 (влево) — следующая, 1 (вправо) — предыдущая
+function swipeAway(card, direction) {
+  if (swiping) return;
+  card.querySelector(direction < 0 ? '.stamp.next' : '.stamp.prev').style.opacity = 1;
+  flyAway(card, `translateX(${direction * 130}%) rotate(${direction * 18}deg)`,
+    () => browseCard(direction < 0 ? 'next' : 'prev'));
+}
+
+function enableSwipe(card, flip) {
+  let id = null, startX = 0, startY = 0, startTime = 0, dx = 0, dragging = false;
+  const reset = () => {
+    card.classList.remove('dragging');
+    card.style.transform = '';
+    card.querySelectorAll('.stamp').forEach(stamp => stamp.style.opacity = 0);
+  };
+  card.addEventListener('pointerdown', e => {
+    if (swiping || e.button !== 0 || e.target.closest('button')) return;
+    id = e.pointerId; startX = e.clientX; startY = e.clientY; startTime = Date.now(); dx = 0; dragging = false;
+  });
+  card.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!dragging) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      dragging = true;
+      card.setPointerCapture(id);
+      card.classList.add('dragging');
+    }
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+    card.querySelector('.stamp.prev').style.opacity = Math.max(0, Math.min(1, dx / 90));
+    card.querySelector('.stamp.next').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  });
+  card.addEventListener('pointerup', e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (!dragging) {
+      if (Math.abs(e.clientX - startX) < 8 && Math.abs(e.clientY - startY) < 8) flip();
+      return;
+    }
+    const fast = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - startTime) > .6;
+    if (Math.abs(dx) > Math.min(120, card.offsetWidth * .3) || fast) swipeAway(card, Math.sign(dx));
+    else reset();
+  });
+  card.addEventListener('pointercancel', () => { id = null; reset(); });
+}
+
+const speakButton = (text, label) => el('button', { class: 'icon-btn', 'aria-label': label,
+  onclick: e => { e.stopPropagation(); speak(text); } }, icon('speak'));
+
+function makeCard(item, depth) {
+  const front = el('div', { class: 'inner' });
+  const back = el('div', { class: 'inner' });
+  const translation = el('div', { class: 'tr' }, item.translation || '…');
+  const contextText = el('div', { class: 'sentence small', lang: 'en' });
+  const contextTranslation = el('div', { class: 'context-tr' });
+  let contextBusy = false;
+  const turn = () => { if (flip.classList.toggle('flipped')) { loadWord(); loadContext(); } };
+  const actions = (text, label) => el('div', { class: 'card-actions' }, speakButton(text, label),
+    el('button', { class: 'btn', type: 'button', onclick: e => { e.stopPropagation(); turn(); } }, 'Значение'));
+
+  const loadContext = async () => {
+    if (item.isSentence || contextBusy) return;
+    contextBusy = true;
+    try {
+      let sentence = item.contextSentence || item.example;
+      if (!sentence) {
+        sentence = (await getDefinition(item.word))?.examples[0];
+        if (!sentence) return;
+        if (has(item.word)) { item.example = sentence; saveWords(); }
+      }
+      contextText.replaceChildren(...marked(sentence, item.word));
+      const own = sentence === item.contextSentence;
+      let text = (own && item.contextTranslation) || cache['s:' + sentence];
+      if (!text) {
+        contextTranslation.replaceChildren(loader());
+        text = await getSentenceTranslation(sentence);
+      }
+      contextTranslation.textContent = text;
+      if (own && !item.contextTranslation && has(item.word)) { item.contextTranslation = text; saveWords(); }
+    } catch (error) {
+      contextTranslation.textContent = error.message === 'quota' ? 'Дневной лимит переводчика исчерпан.'
+        : 'Контекст не загрузился. Переверните карточку ещё раз.';
+    } finally { contextBusy = false; }
+  };
+
+  const loadWord = () => {
+    if (item.translation) return;
+    (item.isSentence ? getSentenceTranslation(item.word).then(text => [text]) : getTranslation(item.word)).then(list => {
+      if (list[0] && has(item.word)) { item.translation = list[0]; saveWords(); }
+      translation.textContent = list[0] || 'Перевод не найден';
+    }).catch(() => { translation.textContent = 'Перевод не загрузился'; });
+  };
+
+  const divider = () => el('i', { class: 'divider' });
+  const wordFront = note => front.replaceChildren(
+    el('div', { class: 'big-word', lang: 'en' }, item.word),
+    el('div', { class: 'ipa' }, item.ipa || ''),
+    divider(),
+    actions(item.word, 'Озвучить слово'),
+    el('div', { class: 'hint' }, note || 'Нажмите, чтобы увидеть перевод'));
+
+  const sentenceFront = sentence => front.replaceChildren(
+    el('div', { class: 'sentence', lang: 'en' }, ...marked(sentence, item.word)),
+    divider(),
+    actions(sentence, 'Озвучить предложение'),
+    el('div', { class: 'hint' }, 'Нажмите, чтобы увидеть перевод'));
+
+  if (item.isSentence) {
+    front.replaceChildren(el('div', { class: 'sentence' }, item.word), divider(), actions(item.word, 'Озвучить предложение'),
+      el('div', { class: 'hint' }, 'Нажмите, чтобы увидеть перевод'));
+    translation.className = 'context-tr';
+    back.append(translation, divider(), el('div', { class: 'sentence small' }, item.word));
+  } else {
+    back.append(translation, el('div', { class: 'orig-word', lang: 'en' }, item.word),
+      el('div', { class: 'ipa' }, item.ipa || ''), divider(),
+      el('div', { class: 'card-context' }, contextText, contextTranslation));
+    const sentence = item.contextSentence || item.example;
+    if (settings.cardMode === 'word') wordFront();
+    else if (sentence) sentenceFront(sentence);
+    else {
+      wordFront('Ищем пример предложения…');
+      const noExample = () => wordFront('Предложения нет. Нажмите на слово в книге, чтобы сохранить контекст.');
+      getDefinition(item.word).then(data => {
+        const example = data?.examples[0];
+        if (!example) return noExample();
+        if (has(item.word)) { item.example = example; saveWords(); }
+        sentenceFront(example);
+      }).catch(noExample);
+    }
+  }
+
+  back.append(el('button', { class: 'btn back-btn', type: 'button', onclick: e => {
+    e.stopPropagation();
+    flip.classList.remove('flipped');
+    flip.parentElement.focus({ preventScroll: true });
+  } }, 'К лицевой'));
+  const known = item.status === 'known';
+  const top = el('div', { class: 'card-top' },
+    el('span', { class: 'badge' + (known ? ' known' : '') }, known ? 'Знаю' : 'Учу'),
+    el('span', {}, item.collection));
+  const flip = el('div', { class: 'flip' }, el('div', { class: 'face front' }, top, front), el('div', { class: 'face back' }, back));
+  const card = el('div', { class: 'swipe' + (depth ? ' d' + depth : '') },
+    el('div', { class: 'stamp prev' }, 'НАЗАД'), el('div', { class: 'stamp next' }, 'ДАЛЕЕ'), flip);
+  if (depth) { card.inert = true; return card; }
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', 'Карточка: Enter переворачивает, стрелки листают');
+  card.addEventListener('keydown', e => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); }
+  });
+  enableSwipe(card, turn);
+  return card;
+}
+
+function renderCards() {
+  markSegment('card-mode', 'mode', settings.cardMode);
+  markSegment('card-queue', 'queue', settings.cardQueue);
+  const s = currentSession();
+  const stack = $('c-stack'), grade = $('c-grade');
+  grade.textContent = '';
+  stack.classList.toggle('free', !!s.check);
+  $('c-clear').disabled = !wordList().some(inCollection);
+  if (s.check) return renderCheck(s);
+  $('c-count').textContent = s.total
+    ? (s.queue.length ? `Карточка ${s.history.length + s.known + 1} из ${s.total} · знаю: ${s.known}`
+      : `Конец колоды · знаю: ${s.known} из ${s.total}`) : 'Карточек: 0';
+  if (!s.queue.length) {
+    const restart = el('button', { class: 'btn', onclick: () => { invalidateSession(); renderCards(); } }, 'Начать заново');
+    const check = s.reviewed.length
+      ? el('button', { class: 'btn primary', onclick: () => startCheck(s) }, 'Проверить слова') : null;
+    stack.replaceChildren(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon(s.total ? 'done' : 'cards')),
+      s.total ? 'Конец колоды.' : settings.cardQueue === 'learning'
+        ? 'Здесь нет слов со статусом «Учу».' : 'В этой коллекции пока нет слов.',
+      s.total ? el('div', { class: 'done-actions' }, restart, check) : null));
+    if (s.history.length) {
+      const end = stack.firstElementChild;
+      let startX = null;
+      end.style.touchAction = 'pan-y';
+      end.addEventListener('pointerdown', e => { startX = e.target.closest('button') ? null : e.clientX; });
+      end.addEventListener('pointerup', e => { if (startX !== null && e.clientX - startX > 70) browseCard('prev'); });
+    }
+    return;
+  }
+  // Сначала нижние карточки, верхняя последней
+  stack.replaceChildren(...s.queue.slice(0, 3).map((word, depth) => makeCard(words[word], depth)).reverse());
+  const know = () => {
+    const top = stack.lastElementChild;
+    if (top) flyAway(top, 'translateY(-40px) scale(.92)', markKnown);
+  };
+  grade.append(el('button', { class: 'btn primary', onclick: know }, 'Знаю'),
+    el('div', { class: 'swipe-hint' }, 'Свайп влево — дальше, вправо — назад'));
+}
+
+/* ---------- Проверка «Слово ↔ Перевод» ---------- */
+async function startCheck(s) {
+  const check = s.check = { loading: true, pairs: [], order: [], picked: null, wrong: null,
+    solved: new Set(), used: new Set(), missed: new Set(), errors: 0 };
+  const active = () => session === s && s.check === check;
+  renderCards();
+  const candidates = shuffle(s.reviewed.filter(has));
+  // Если перевод не загрузился, берём следующее слово
+  while (check.pairs.length < 6 && candidates.length) {
+    const batch = candidates.splice(0, 6 - check.pairs.length);
+    const loaded = await Promise.all(batch.map(async word => {
+      const item = words[word];
+      if (!item) return null;
+      try {
+        let ru = item.translation;
+        if (!ru) {
+          ru = item.isSentence ? await getSentenceTranslation(item.word) : (await getTranslation(item.word))[0];
+          if (ru && has(word)) { words[word].translation = ru; saveWords(); }
+        }
+        return ru ? { word, ru } : null;
+      } catch { return null; }
+    }));
+    if (!active()) return;
+    check.pairs.push(...loaded.filter(Boolean));
+  }
+  check.order = shuffle(check.pairs.map((_, i) => i));
+  // Переводы не должны стоять напротив своих слов все сразу
+  if (check.order.length > 1 && check.order.every((j, i) => i === j)) check.order.push(check.order.shift());
+  check.loading = false;
+  renderCards();
+}
+
+function pickWord(s, i) {
+  s.check.picked = i;
+  s.check.wrong = null;
+  renderCards();
+}
+
+function pickTranslation(s, j) {
+  const check = s.check, i = check.picked;
+  if (i === null) return toast('Сначала выберите английское слово');
+  check.picked = null;
+  // Одинаковые переводы у разных слов взаимозаменяемы
+  if (check.pairs[i].ru.toLowerCase() === check.pairs[j].ru.toLowerCase()) {
+    check.solved.add(i);
+    check.used.add(j);
+    check.wrong = null;
+  } else {
+    check.errors++;
+    check.missed.add(i);
+    const wrong = check.wrong = [i, j];
+    setTimeout(() => {
+      if (session !== s || s.check !== check || check.wrong !== wrong) return;
+      check.wrong = null;
+      renderCards();
+    }, 700);
+  }
+  renderCards();
+}
+
+function renderCheck(s) {
+  const check = s.check, stack = $('c-stack'), total = check.pairs.length;
+  const retry = el('button', { class: 'btn', onclick: () => startCheck(s) }, 'Пройти проверку ещё раз');
+  const refresh = el('button', { class: 'btn primary', onclick: () => { invalidateSession(); renderCards(); } }, 'Обновить колоду');
+  const actions = el('div', { class: 'done-actions' }, retry, refresh);
+  if (check.loading) {
+    $('c-count').textContent = 'Готовим проверку…';
+    stack.replaceChildren(loader());
+    return;
+  }
+  if (!total) {
+    $('c-count').textContent = '';
+    stack.replaceChildren(el('div', { class: 'empty' }, 'Переводы не загрузились. Проверьте интернет и попробуйте снова.', actions));
+    return;
+  }
+  if (check.solved.size === total) {
+    $('c-count').textContent = `Ошибок: ${check.errors}`;
+    stack.replaceChildren(el('div', { class: 'empty' }, el('div', { class: 'big' }, icon('done')),
+      `${total - check.missed.size} / ${total} верных с первой попытки`, actions));
+    return;
+  }
+  $('c-count').textContent = `Пары: ${check.solved.size} из ${total} · ошибок: ${check.errors}`;
+  const focused = stack.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const tile = (key, text, lang, state, done, onclick) => {
+    const button = el('button', { type: 'button', class: state, lang, disabled: done, onclick }, text);
+    button.dataset.key = key;
+    return button;
+  };
+  const tiles = check.pairs.flatMap((pair, i) => {
+    const j = check.order[i];
+    const left = check.solved.has(i) ? 'right' : check.wrong?.[0] === i ? 'wrong' : check.picked === i ? 'picked' : '';
+    const right = check.used.has(j) ? 'right' : check.wrong?.[1] === j ? 'wrong' : '';
+    return [
+      tile('w' + i, pair.word, 'en', left, check.solved.has(i), () => pickWord(s, i)),
+      tile('r' + j, check.pairs[j].ru, 'ru', right, check.used.has(j), () => pickTranslation(s, j))
+    ];
+  });
+  stack.replaceChildren(el('div', { class: 'match' }, ...tiles));
+  if (focused) stack.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+}
+
+$('c-refresh').addEventListener('click', () => { invalidateSession(); setDrawer(false); renderCards(); });
+$('c-clear').addEventListener('click', () => {
+  const targets = wordList().filter(inCollection);
+  if (!targets.length) return;
+  const where = settings.collection ? `из коллекции «${settings.collection}»` : 'из всех коллекций';
+  if (!confirm(`Удалить все слова ${where} (${targets.length}), включая выученные? Отменить это нельзя.`)) return;
+  targets.forEach(item => { delete words[item.word]; });
+  saveWords();
+  invalidateSession();
+  setDrawer(false);
+  highlight();
+  renderDictionary();
+});
+
+// Стрелки листают карточки, даже если фокус не на самой карточке
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest?.('input,textarea,select')) return;
+  if (settings.tab !== 'dict' || settings.dictView !== 'cards' || current || drawerOpen() || session?.check) return;
+  if (['settings-modal', 'name-modal', 'add-modal', 'online-modal'].some(id => !$(id).hidden)) return;
+  const top = $('c-stack').querySelector('.swipe:not([inert])');
+  if (!top) { if (e.key === 'ArrowRight') browseCard('prev'); return; }
+  e.preventDefault();
+  swipeAway(top, e.key === 'ArrowLeft' ? -1 : 1);
+});
+
+/* ---------- Чтение файлов разных форматов ---------- */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const userError = message => Object.assign(new Error(message), { user: true });
+const parseXml = text => new DOMParser().parseFromString(text, 'application/xml');
+const tags = (node, name) => [...node.getElementsByTagNameNS('*', name)];
+const tidy = text => text.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+const BLOCKS = /^(address|article|blockquote|dd|div|dl|dt|figure|h[1-6]|li|main|ol|p|pre|section|table|tr|ul|hr)$/;
+function nodeText(node) {
+  if (node.nodeType === 3) return node.nodeValue.replace(/\s+/g, ' ');
+  if (node.nodeType !== 1) return '';
+  const tag = node.localName.toLowerCase();
+  if (/^(script|style|noscript|nav|header|footer|aside|form|button|svg|iframe)$/.test(tag)) return '';
+  if (tag === 'br') return '\n';
+  const inner = [...node.childNodes].map(nodeText).join('');
+  return BLOCKS.test(tag) ? '\n\n' + inner + '\n\n' : inner;
+}
+function htmlToText(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return { title: doc.title.trim(), text: tidy(nodeText(doc.querySelector('article') || doc.body)) };
+}
+
+function decodeText(bytes) {
+  if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes);
+  const declared = /(?:encoding|charset)=["']?([\w-]+)/i.exec(new TextDecoder('latin1').decode(bytes.slice(0, 500)))?.[1];
+  if (declared) { try { return new TextDecoder(declared).decode(bytes); } catch {} }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {}
+  // Много байтов из диапазона кириллицы подряд означает windows-1251
+  const cyrillic = /[\xC0-\xFF]{4}/.test(new TextDecoder('latin1').decode(bytes.slice(0, 4000)));
+  return new TextDecoder(cyrillic ? 'windows-1251' : 'windows-1252').decode(bytes);
+}
+
+// Минимальный распаковщик ZIP: нужен для EPUB, DOCX, ODT и FB2.ZIP
+function unzip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw userError('Архив повреждён.');
+  const files = new Map();
+  let at = view.getUint32(end + 16, true);
+  for (let i = view.getUint16(end + 10, true); i > 0; i--) {
+    const method = view.getUint16(at + 10, true), size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true), local = view.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    files.set(name, async () => {
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = bytes.slice(start, start + size);
+      if (method === 0) return data;
+      if (!('DecompressionStream' in window)) throw userError('Этот браузер слишком старый для EPUB и DOCX. Обновите его.');
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    });
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return files;
+}
+
+async function readZip(bytes) {
+  const files = unzip(bytes);
+  const read = async name => files.has(name) ? decodeText(await files.get(name)()) : '';
+  if (files.has('META-INF/container.xml')) { // EPUB
+    const opfPath = tags(parseXml(await read('META-INF/container.xml')), 'rootfile')[0]?.getAttribute('full-path');
+    const opf = parseXml(await read(opfPath));
+    const base = new URL(opfPath, 'http://zip/');
+    const items = new Map(tags(opf, 'item').map(i => [i.getAttribute('id'), i.getAttribute('href')]));
+    const parts = [];
+    for (const ref of tags(opf, 'itemref')) {
+      const href = items.get(ref.getAttribute('idref'));
+      if (href) parts.push(htmlToText(await read(decodeURIComponent(new URL(href, base).pathname.slice(1)))).text);
+    }
+    return { title: tags(opf, 'title')[0]?.textContent.trim(), text: tidy(parts.join('\n\n')) };
+  }
+  if (files.has('word/document.xml')) { // DOCX
+    const doc = parseXml(await read('word/document.xml'));
+    const text = tags(doc, 'p').map(p => tags(p, '*').map(n =>
+      n.localName === 't' ? n.textContent : n.localName === 'tab' || n.localName === 'br' ? ' ' : '').join('')).join('\n\n');
+    return { text: tidy(text) };
+  }
+  if (files.has('content.xml')) { // ODT
+    const doc = parseXml(await read('content.xml'));
+    return { text: tidy(tags(doc, '*').filter(n => n.localName === 'p' || n.localName === 'h').map(n => n.textContent).join('\n\n')) };
+  }
+  const fb2 = [...files.keys()].find(n => /\.(fb2|txt|html?)$/i.test(n));
+  if (fb2) return readDocument(await files.get(fb2)(), fb2);
+  throw userError('В архиве нет книги в поддерживаемом формате.');
+}
+
+function readFb2(source) {
+  const doc = parseXml(source);
+  const paragraphsOf = tags(doc, 'body').filter(b => b.getAttribute('name') !== 'notes')
+    .flatMap(b => tags(b, '*').filter(n => /^(p|v|subtitle)$/.test(n.localName)));
+  return { title: tags(doc, 'book-title')[0]?.textContent.trim(), text: tidy(paragraphsOf.map(p => p.textContent).join('\n\n')) };
+}
+
+let pdfLoading;
+function loadPdfJs() {
+  pdfLoading ??= new Promise((resolve, reject) => {
+    const script = el('script', { src: PDFJS + 'pdf.min.js' });
+    script.onload = () => resolve(window.pdfjsLib);
+    script.onerror = () => { pdfLoading = null; script.remove(); reject(userError('Для PDF нужен интернет: не удалось загрузить модуль чтения.')); };
+    document.head.append(script);
+  });
+  return pdfLoading;
+}
+async function readPdf(bytes) {
+  const pdfjs = await loadPdfJs();
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+  let text = '';
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const content = await (await pdf.getPage(n)).getTextContent();
+    let lastY = null;
+    for (const item of content.items) {
+      const y = item.transform[5];
+      // Большой вертикальный отступ считаем новым абзацем
+      if (lastY !== null && Math.abs(y - lastY) > (item.height || 10) * 1.8) text += '\n\n';
+      text += item.str + (item.hasEOL ? '\n' : '');
+      if (item.str.trim()) lastY = y;
+    }
+    text += '\n';
+  }
+  text = tidy(text.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2'));
+  if (!countWords(text)) throw userError('В этом PDF нет текста: похоже, это скан из картинок.');
+  return { text };
+}
+
+async function readDocument(bytes, name) {
+  const ext = (/\.([a-z0-9]+)$/i.exec(name)?.[1] || '').toLowerCase();
+  const head = new TextDecoder('latin1').decode(bytes.slice(0, 600));
+  if (head.startsWith('PK')) return readZip(bytes);
+  if (head.startsWith('%PDF')) return readPdf(bytes);
+  if (/^(doc|mobi|azw3?|djvu|rtf|jpe?g|png|gif|webp|mp3|mp4)$/.test(ext))
+    throw userError(`Формат .${ext} не поддерживается. Сохраните книгу как EPUB, FB2, DOCX, PDF или TXT.`);
+  if (/<FictionBook/i.test(head) || ext === 'fb2') return readFb2(decodeText(bytes));
+  if (/^\uFEFF?\s*(<!doctype html|<html)/i.test(decodeText(bytes.slice(0, 600))) || /^x?html?$/.test(ext)) return htmlToText(decodeText(bytes));
+  if (bytes.slice(0, 4000).includes(0) && !(bytes[0] >= 0xFE)) throw userError('Это не текстовый файл.');
+  return { text: decodeText(bytes) };
+}
+
+/* ---------- Книга по ссылке ---------- */
+// Многие сайты не разрешают читать себя из браузера, тогда страницу получает сервис r.jina.ai
+async function readViaService(url) {
+  const raw = await fetchWithTimeout('https://r.jina.ai/' + url, 45000);
+  const title = /^Title: (.*)$/m.exec(raw)?.[1].trim();
+  const marker = raw.indexOf('Markdown Content:');
+  const text = (marker >= 0 ? raw.slice(marker + 17) : raw)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>)\s*/gm, '').replace(/^[ \t]*([-*_=][ \t]*){3,}$/gm, '').replace(/(\*\*|__|`)/g, '');
+  return { title, text: tidy(text) };
+}
+
+async function readLink(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (response.ok) {
+      const name = new URL(url).pathname.split('/').pop();
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const html = (response.headers.get('content-type') || '').includes('text/html');
+      return await readDocument(bytes, html ? 'page.html' : name);
+    }
+  } catch (error) { if (error.user) throw error; }
+  finally { clearTimeout(timer); }
+  return readViaService(url);
+}
+
+/* ---------- Добавление книги ---------- */
+function openAddModal() {
+  pendingSource = null;
+  $('add-form').reset();
+  $('f-error').hidden = true;
+  $('add-modal').hidden = false;
+}
+const closeAddModal = () => { $('add-modal').hidden = true; };
+const formError = message => { $('f-error').textContent = message; $('f-error').hidden = false; };
+
+async function fillForm(load) {
+  $('f-error').hidden = true;
+  const button = $('f-link');
+  button.disabled = true;
+  toast('Читаем…');
+  try {
+    const { text, title, name } = await load();
+    if (!countWords(text)) throw userError('В этом источнике не нашлось текста.');
+    $('f-text').value = text;
+    if (!$('f-title').value.trim()) $('f-title').value = (title || name || 'Новая книга').slice(0, 120);
+    toast('Готово. Нажмите «Добавить в библиотеку»');
+  } catch (error) {
+    formError(error.user ? error.message : 'Не получилось загрузить. Скачайте файл на телефон и добавьте его кнопкой «Загрузить файл».');
+  } finally { button.disabled = false; }
+}
+
+$('f-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  fillForm(async () => {
+    if (file.size > 30 * 1024 * 1024) throw userError('Файл больше 30 МБ.');
+    const result = await readDocument(new Uint8Array(await file.arrayBuffer()), file.name);
+    return { ...result, name: file.name.replace(/(\.fb2)?\.[a-z0-9]+$/i, '').replace(/_/g, ' ') };
+  });
+});
+
+$('f-link').addEventListener('click', () => {
+  let url = $('f-url').value.trim();
+  if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  try { new URL(url); } catch { return formError('Вставьте ссылку целиком.'); }
+  fillForm(async () => ({ ...await readLink(url), name: new URL(url).hostname }));
+});
+// Enter в поле ссылки загружает её, а не отправляет форму
+$('f-url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('f-link').click(); } });
+
+$('add-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('f-title').value.trim();
+  const text = $('f-text').value.trim();
+  if (!title) return formError('Укажите название книги.');
+  if (!countWords(text)) return formError('Вставьте текст, ссылку или загрузите файл.');
+  if (!addBook(title, $('f-level').value.trim(), text, pendingSource || {})) {
+    return formError('Не хватает места в памяти браузера (обычно около 5 МБ). Удалите ненужные книги или добавьте текст по главам.');
+  }
+  closeAddModal();
+  resetSearch(); // чтобы новая книга не спряталась за старым фильтром
+  toast('Книга добавлена');
+});
+
+/* ---------- Онлайн-каталог ---------- */
+let onlineRequest = null;
+let pendingSource = null;
+
+async function fetchWithTimeout(url, ms, controller = new AbortController()) {
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.text();
+  } finally { clearTimeout(timer); }
+}
+
+function openOnline(query = '') {
+  $('online-modal').hidden = false;
+  if (query) { $('online-query').value = query; searchOnline(); }
+  else $('online-query').focus();
+}
+
+function closeOnline() {
+  onlineRequest?.abort();
+  $('online-modal').hidden = true;
+}
+
+const searchCache = new Map();
+const wikiApi = lang => `https://${lang}.wikisource.org/w/api.php?format=json&formatversion=2&origin=*&`;
+
+// Сначала совпадения в названии, затем в тексте
+async function searchWikisource(query, lang, signal) {
+  const find = async q => JSON.parse(await fetchWithTimeout(wikiApi(lang) + 'action=query&list=search&srnamespace=0&srlimit=20&srsearch=' + encodeURIComponent(q), 10000, signal)).query?.search || [];
+  const clean = query.replace(/["«»]/g, '');
+  const byTitle = await find(`intitle:"${clean}"`);
+  const found = byTitle.length >= 6 ? byTitle : [...byTitle, ...await find(clean)];
+  // Сказка из сборника остаётся отдельной страницей, главы сворачиваются в книгу
+  const titles = found.map(r => {
+    const [root, ...rest] = r.title.split('/');
+    return rest.join('/').toLowerCase().includes(clean.toLowerCase()) ? r.title : root;
+  });
+  return [...new Set(titles)].slice(0, 8).map(title => wikiCard(title, lang));
+}
+
+async function searchGutenberg(query, lang, signal) {
+  const data = JSON.parse(await fetchWithTimeout(`https://gutendex.com/books/?languages=${lang}&search=` + encodeURIComponent(query), 30000, signal));
+  return (data.results || []).slice(0, 20).map(resultCard);
+}
+
+async function searchOnline() {
+  clearTimeout(typeTimer);
+  const query = $('online-query').value.trim();
+  const box = $('online-results');
+  if (!query) return;
+  onlineRequest?.abort();
+  const request = onlineRequest = new AbortController();
+  const stale = () => request !== onlineRequest || $('online-modal').hidden;
+  const manual = message => el('div', { class: 'result' }, el('div', { class: 'note' }, message),
+    el('div', { class: 'fallback' },
+      el('button', { class: 'btn', onclick: searchOnline }, 'Повторить'),
+      el('button', { class: 'btn', onclick: () => manualAdd({}, 'link') }, icon('link'), ' Добавить по ссылке'),
+      el('button', { class: 'btn', onclick: () => manualAdd({}, 'file') }, icon('file'), ' Загрузить файл')));
+  if (!navigator.onLine) return box.replaceChildren(manual('Нет интернета. Сохранённые книги по-прежнему можно читать.'));
+  const status = el('div', { class: 'note' }, 'Ищем…');
+  const lists = [el('div'), el('div')];
+  box.replaceChildren(status, ...lists);
+  // Ищем ровно то, что написано: по-русски среди русских книг, по-английски среди английских
+  const lang = isRu(query) ? 'ru' : 'en';
+  const label = lang === 'ru' ? 'Книги на русском. ' : 'Книги на английском. ';
+  status.textContent = label + 'Ищем…';
+  // Каталоги опрашиваются одновременно: показываем то, что пришло первым
+  let found = 0, failed = 0;
+  await Promise.all([searchWikisource, searchGutenberg].map(async (source, i) => {
+    const key = source.name + ':' + query;
+    try {
+      const cards = searchCache.get(key) || await source(query, lang, request);
+      if (stale()) return;
+      searchCache.set(key, cards);
+      found += cards.length;
+      lists[i].replaceChildren(...cards);
+      if (found) status.textContent = label + 'Ищем ещё…';
+    } catch { failed++; }
+  }));
+  if (stale()) return;
+  if (found) status.textContent = label + (failed ? 'Один из каталогов не ответил.' : '');
+  else box.replaceChildren(manual(label + (failed ? 'Каталоги сейчас не отвечают.' : 'Ничего не найдено. Бесплатно доступны в основном старые книги.')));
+}
+
+async function wikiPage(title, lang) {
+  const data = JSON.parse(await fetchWithTimeout(wikiApi(lang) + 'action=parse&prop=text&redirects=1&page=' + encodeURIComponent(title), 20000));
+  const doc = new DOMParser().parseFromString(data.parse.text, 'text/html');
+  const title2 = data.parse.title;
+  const chapters = [...new Set([...doc.querySelectorAll('a[href^="/wiki/"]')]
+    .map(a => decodeURIComponent(a.getAttribute('href').slice(6).split('#')[0]).replace(/_/g, ' '))
+    .filter(t => t.startsWith(title2 + '/')))];
+  doc.querySelectorAll('style, .noprint, .ws-noexport, .mw-editsection, .reference, .references, .pagenum, .ws-pagenum, #headerContainer, .wst-header, .licenseContainer')
+    .forEach(n => n.remove());
+  // Таблицы обычно служебные, но иногда в них свёрстан сам текст
+  const full = tidy(nodeText(doc.body));
+  doc.querySelectorAll('table').forEach(n => n.remove());
+  const text = tidy(nodeText(doc.body));
+  return { text: countWords(text) >= 50 ? text : full, chapters };
+}
+
+async function wikiBook(title, lang, progress) {
+  const main = await wikiPage(title, lang);
+  if (!main.chapters.length) return main.text;
+  if (main.chapters.length > 150) throw new Error('too big');
+  const parts = [];
+  for (let i = 0; i < main.chapters.length; i += 4) {
+    progress(`Скачиваем главы: ${i} из ${main.chapters.length}`);
+    parts.push(...await Promise.all(main.chapters.slice(i, i + 4).map(async t => (await wikiPage(t, lang)).text)));
+  }
+  return tidy(parts.join('\n\n'));
+}
+
+function wikiCard(title, lang) {
+  const extra = el('div');
+  const button = el('button', { class: 'btn wide' });
+  const id = (lang === 'ru' ? 'ws:ru:' : 'ws:') + title;
+  const added = () => books.find(b => b.sourceId === id);
+  const label = () => { button.textContent = added() ? 'Открыть' : 'Добавить в библиотеку'; button.disabled = false; };
+  button.addEventListener('click', async () => {
+    if (added()) { closeOnline(); return openBook(added().id); }
+    button.disabled = true;
+    button.textContent = 'Скачиваем…';
+    extra.textContent = '';
+    try {
+      const text = await wikiBook(title, lang, m => { button.textContent = m; });
+      if (countWords(text) < 50) throw new Error('empty');
+      if (!added()) {
+        if (!addBook(title.slice(0, 120), 'Wikisource', text, { sourceId: id })) throw new Error('space');
+        toast('Книга добавлена');
+        renderLibrary();
+      }
+    } catch (error) {
+      extra.replaceChildren(el('div', { class: 'note' }, error.message === 'space' ? 'Не хватает места в памяти браузера.'
+        : 'Не получилось скачать эту страницу. Попробуйте другой результат.'));
+    }
+    label();
+  });
+  label();
+  return el('div', { class: 'result' }, el('h3', { lang: 'en' }, title), el('p', {}, 'Wikisource'), button, extra);
+}
+
+const textUrl = item => {
+  const links = Object.entries(item.formats || {})
+    .filter(([type, url]) => type.startsWith('text/plain') && !/\.zip$/i.test(url));
+  const best = links.find(([type]) => /utf-8/i.test(type)) || links[0];
+  return best && /^https?:\/\//.test(best[1]) ? best[1].replace(/^http:/, 'https:') : null;
+};
+
+async function downloadText(url) {
+  try {
+    const text = await fetchWithTimeout(url, 15000);
+    if (!/^\s*</.test(text) && countWords(text)) return text;
+  } catch {}
+  const { text } = await readViaService(url);
+  // Обрезанную книгу не принимаем
+  if (!/END OF (THE|THIS) PROJECT GUTENBERG/i.test(text)) throw new Error('download');
+  return text;
+}
+
+function resultCard(item) {
+  const author = (item.authors || []).map(a => a.name.split(', ').reverse().join(' ')).join(', ');
+  const info = { title: String(item.title || 'Без названия').slice(0, 120), author, gutenbergId: item.id };
+  const url = textUrl(item);
+  const extra = el('div');
+  const button = el('button', { class: 'btn wide' });
+  const added = () => books.find(b => b.gutenbergId === item.id);
+  const label = () => { button.textContent = added() ? 'Открыть' : 'Добавить в библиотеку'; button.disabled = false; };
+  const offerManual = message => extra.replaceChildren(
+    el('div', { class: 'note' }, message),
+    el('div', { class: 'fallback' },
+      url && el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, '1. Открыть .txt и сохранить файл'),
+      el('button', { class: 'btn', onclick: () => manualAdd(info, 'file') }, ...(url ? ['2. Загрузить сохранённый .txt'] : [icon('file'), ' Загрузить .txt'])),
+      el('button', { class: 'btn', onclick: () => manualAdd(info, 'text') }, icon('edit'), ' Вставить текст вручную')));
+
+  button.addEventListener('click', async () => {
+    if (added()) { closeOnline(); return openBook(added().id); }
+    if (!url) return offerManual('У этой книги нет текстовой версии.');
+    button.disabled = true;
+    button.textContent = 'Скачиваем…';
+    extra.textContent = '';
+    try {
+      const text = await downloadText(url);
+      if (!added()) {
+        if (!addBook(info.title, 'Gutenberg', text, { author, gutenbergId: item.id })) {
+          label();
+          extra.replaceChildren(el('div', { class: 'note' }, 'Книга не помещается в память браузера. Удалите ненужные книги или добавьте её по главам.'));
+          return;
+        }
+        toast('Книга добавлена');
+        renderLibrary();
+      }
+    } catch {
+      offerManual('Браузер не смог скачать текст: сайт не разрешает это или нет связи. Добавьте книгу через файл.');
+    }
+    label();
+  });
+  label();
+  return el('div', { class: 'result' }, el('h3', { lang: 'en' }, info.title), el('p', {}, author || 'Автор не указан'), button, extra);
+}
+
+// Переход к обычной форме с уже заполненными полями
+function manualAdd(info, mode) {
+  closeOnline();
+  openAddModal();
+  if (info.title) {
+    $('f-title').value = info.title;
+    $('f-level').value = 'Gutenberg';
+    pendingSource = { author: info.author, gutenbergId: info.gutenbergId };
+  }
+  if (mode === 'file') $('f-file').click();
+  else $(mode === 'link' ? 'f-url' : 'f-text').focus();
+}
+
+/* ---------- Запуск ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('back').addEventListener('click', () => showTab('library'));
+$('font-minus').addEventListener('click', () => setFont(-1));
+$('font-plus').addEventListener('click', () => setFont(1));
+$('add-book').addEventListener('click', openAddModal);
+$('add-close').addEventListener('click', closeAddModal);
+$('name-close').addEventListener('click', closeNameModal);
+$('find-online').addEventListener('click', () => openOnline());
+$('online-close').addEventListener('click', closeOnline);
+$('online-form').addEventListener('submit', e => { e.preventDefault(); $('online-query').blur(); searchOnline(); });
+let searchTimer, typeTimer;
+// Поиск начинается сам, пока вы печатаете
+$('online-query').addEventListener('input', e => {
+  clearTimeout(typeTimer);
+  if (e.target.value.trim().length >= 3) typeTimer = setTimeout(searchOnline, 700);
+});
+$('lib-search').addEventListener('input', e => {
+  libQuery = e.target.value;
+  $('lib-clear').hidden = !libQuery;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderLibrary, 150);
+});
+$('lib-search').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('lib-clear').addEventListener('click', () => {
+  clearTimeout(searchTimer);
+  libQuery = '';
+  $('lib-search').value = '';
+  renderLibrary();
+  $('lib-search').focus();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!textPop.hidden) { closeTextPop(); $('text-btn').focus(); }
+  else if (!$('settings-modal').hidden) $('settings-modal').hidden = true;
+  else if (!$('name-modal').hidden) closeNameModal();
+  else if (current) closeSheet();
+  else if (drawerOpen()) setDrawer(false);
+  else if (!$('add-modal').hidden) closeAddModal();
+  else if (!$('online-modal').hidden) closeOnline();
+});
+
+const THEME_COLORS = { dark: '#161514', sepia: '#efe4cf', light: '#f6f5f3', oled: '#000000' };
+function applyTheme() {
+  if (!THEME_COLORS[settings.theme]) settings.theme = 'dark';
+  document.documentElement.dataset.theme = settings.theme;
+  document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[settings.theme];
+  document.querySelectorAll('#theme-pick button').forEach(b => {
+    b.classList.toggle('on', b.dataset.themeId === settings.theme);
+    b.setAttribute('aria-pressed', b.dataset.themeId === settings.theme);
+  });
+}
+$('theme-pick').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  settings.theme = button.dataset.themeId;
+  saveSettings();
+  applyTheme();
+});
+
+function markDefLang() {
+  document.querySelectorAll('#def-lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === settings.defLang));
+}
+document.querySelectorAll('.open-settings').forEach(b => b.addEventListener('click', () => { markDefLang(); $('settings-modal').hidden = false; }));
+$('settings-close').addEventListener('click', () => { $('settings-modal').hidden = true; });
+$('def-lang').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  settings.defLang = button.dataset.lang;
+  saveSettings();
+  markDefLang();
+});
+
+openStorage().then(() => {
+  loadData();
+  seed();
+  migrate();
+  applyTheme();
+  applyTextSettings();
+  // При запуске возвращаемся туда, где остановились
+  const startTab = settings.tab;
+  settings.tab = 'library';
+  showTab(startTab);
+});
+</script>
+</body>
+</html>
